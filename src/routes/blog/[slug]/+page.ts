@@ -1,5 +1,5 @@
 import { error } from '@sveltejs/kit';
-import { getPostBySlug, getPublishedSlugs } from '$lib/utils/posts';
+import { getAllPosts, getPostBySlug, getPublishedSlugs } from '$lib/utils/posts';
 import type { PageLoad } from './$types';
 
 export const prerender = true;
@@ -13,5 +13,9 @@ export const load: PageLoad = ({ params }) => {
 	if (!post || !post.meta.published) {
 		throw error(404, 'Post not found');
 	}
-	return { post };
+	const latestPosts = getAllPosts()
+		.filter((other) => other.meta.slug !== params.slug)
+		.slice(0, 3)
+		.map((other) => other.meta);
+	return { post, latestPosts };
 };

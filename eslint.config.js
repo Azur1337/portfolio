@@ -61,7 +61,8 @@ export default defineConfig(
 			'src/lib/components/Footer.svelte',
 			'src/lib/components/ProjectCard.svelte',
 			'src/lib/components/StatusContact.svelte',
-			'src/lib/components/AsciiTransition.svelte'
+			'src/lib/components/AsciiTransition.svelte',
+			'src/routes/blog/\\[slug\\]/+page.svelte'
 		],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off'
