@@ -13,7 +13,7 @@ Once again my corner was the **:3 maf1a assembly**, and once again the best part
 ![GPN24 Hackcenter](/blog/images/gpn24-header.jpg)
 _The Hackcenter at GPN24, mid-week: tables of people, laptops, and the occasional gulasch stain._
 
-## 1. Comms you don't have to trust anyone with
+## Comms you don't have to trust anyone with
 
 The talk that stayed with me longest was **"Communication without Borders: Cross-Platform VoIP"**, an open-source framework for bridging a centralized platform like Discord into the federated Matrix world, so nobody has to pick a side to keep talking to their friends. Real-time audio, presence and identity mapping, all the awkward tradeoffs federation forces on you, walked through live.
 
@@ -23,29 +23,29 @@ The other trust puzzle was **"Gaslight, Gatekeep, Girlboss: Breaking Minecraft's
 
 > [The full GPN24 program is recorded on media.ccc.de](https://media.ccc.de/c/gpn24)
 
-## 2. Rust, all the way down to the GPU
+## Rust, all the way down to the GPU
 
 I went to **"Writing GPU shaders in Rust"** for one specific reason: this portfolio renders its ASCII hero through hand-written GLSL on a WebGL2 pipeline, and I keep wondering how much of that could live in Rust instead.
 
-The talk walked through **rust-gpu**, compiling embedded Rust to SPIR-V, then to WGSL, then running it on the web, and where that beats writing shaders directly. The idea of shipping ordinary Rust to the GPU is still doing something unhinged in my head, and it's firmly in the backlog now. Rust was everywhere this year anyway; a **"Making games in Rust with Bevy"** intro on the same schedule made the "concurrency by default" pitch hard to ignore for the kind of real-time toys I like to build.
+The talk walked through **rust-gpu**, compiling embedded Rust to SPIR-V, then to WGSL, then running it on the web, and where that beats writing shaders directly. The idea of shipping ordinary Rust to the GPU is still doing something unhinged in my head, and it's in the backlog now. Rust was everywhere this year anyway; a **"Making games in Rust with Bevy"** intro on the same schedule made the "concurrency by default" pitch hard to ignore for the kind of real-time toys I like to build.
 
-## 3. De-Spotify yourself
+## De-Spotify yourself
 
-**"De-Spotify Yourself"** was the talk I almost skipped and am most glad I didn't. It's about actually leaving music and podcast streaming: the reasons to go, and the tooling that makes it bearable instead of a second job.
+**"De-Spotify Yourself"** was the talk I almost skipped, and the one I'm glad I didn't. It's about actually leaving music and podcast streaming: the reasons to go, and the tooling that makes it bearable instead of a second job.
 
 I'm deep in that world already. I run my own media server (Jellyfin and the usual friends around it), so half the talk was me nodding along and the other half was me stealing ideas for the next weekend. The full story of how I ended up there, from moving into my first own apartment to building the homeserver under it, is [written up here](/blog/first-apartment-homenetwork-and-homeserver). For now, the short version: de-Spotifying is easier than people think, and much harder than the marketing of "just use an app" wants you to believe.
 
-## 4. The security track
+## The security track
 
 **"Pwning Bossware for Fun and Ethics"** (a week of research, 15 CVEs, employee-surveillance software) and **"Common sense in der IT-Sicherheit"** (do you really have to patch every CVE the hour it drops?) were exactly the pair I needed.
 
-Doing R&D at a cybersecurity company means the "just apply every update immediately" panic is a daily pressure. The common-sense talk was a good counterweight: triage is the actual skill, and reacting to everything is the same as reacting to nothing.
+Doing R&D at a cybersecurity company means the "just apply every update immediately" panic is a daily pressure. The common-sense talk was a good counterweight: triage is the skill, and reacting to everything is the same as reacting to nothing.
 
-## 5. The people
+## The people
 
-My boss from **Dataflow** knew I was heading to the GPN, so we'd arranged to meet up on site, and it was genuinely great to swap a few hours with someone I usually only see in tickets and standups. Between that and friends who came out from all across Germany, the :3 maf1a corner turned into a proper reunion. Same lesson as Congress: the code is the excuse, the hallway track is the point.
+My boss from **Dataflow** knew I was heading to the GPN, so we'd arranged to meet up on site, and it was good to swap a few hours with someone I mostly see in tickets and standups. Between that and friends who came out from all across Germany, the :3 maf1a corner turned into a proper reunion. Same lesson as Congress: the code is the excuse, the hallway track is the point.
 
-## 6. The drive home
+## The drive home
 
 Then the car. On the drive back, right after we reached Essen to drop off some friends, it gave up. Not "sputter, swear at it, limp to a garage" gave up: **totaled**.
 
@@ -58,6 +58,6 @@ Which is a strange way to end an otherwise perfect week. You spend four days bui
 
 GPN24 was gulasch, Tschunk, federation, Rust tooling, and a masterclass in self-hosted pain, bookended by a car that will never start again. At least it died in the right city.
 
-Recharged, and already planning what to break (and rebuild) before the next one.
+Already planning what to break (and rebuild) before the next one.
 
 **See you at GPN25!**
