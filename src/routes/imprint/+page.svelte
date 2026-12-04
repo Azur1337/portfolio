@@ -40,9 +40,18 @@
 			<section class="flex flex-col gap-16">
 				<h2 class="text-ui text-white/50 uppercase">Privacy</h2>
 				<p class="max-w-[65ch] text-body-10">
-					This site sets no cookies, runs no analytics, loads no third-party scripts or fonts, and
-					collects no personal data. All fonts and assets are self-hosted. Contacting me by email is
-					voluntary; the data you send is used only to answer your message.
+					This site sets no cookies and loads no advertising or cross-site tracking scripts. All
+					fonts and assets are self-hosted. Contacting me by email is voluntary; the data you send
+					is used only to answer your message.
+				</p>
+				<p class="max-w-[65ch] text-body-10">
+					Web analytics: this site uses a self-hosted instance of Umami, loaded from
+					analytics.0x187.dev. Umami is cookieless and collects no personal data: it records
+					anonymous page views only (which page was visited, when, the referring site, and a broad
+					device/browser category). IP addresses are never stored in identifiable form, and no
+					profiling or fingerprinting takes place. Processing serves to improve this portfolio and
+					is based on legitimate interest (Art. 6(1)(f) GDPR). You can object to this processing at
+					any time by emailing the address above.
 				</p>
 			</section>
 
