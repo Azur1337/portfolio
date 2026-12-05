@@ -1,9 +1,5 @@
 import { openLightbox } from '$lib/stores/lightbox.svelte';
 
-/**
- * Wraps every post image in a figure, promotes its alt text to a visible
- * figcaption, and makes it open the lightbox (click or Enter/Space).
- */
 export function postImages(node: HTMLElement) {
 	for (const img of Array.from(node.querySelectorAll<HTMLImageElement>('img'))) {
 		if (img.closest('figure')) continue;

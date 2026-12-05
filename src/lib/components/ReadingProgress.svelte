@@ -12,8 +12,6 @@
 			const doc = document.documentElement;
 			const max = doc.scrollHeight - window.innerHeight;
 			const progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-			// width (not scaleX) so the gradient stays anchored to the viewport:
-			// the color bands sit at fixed page positions, not compressed into the fill
 			fill.style.width = `${progress * 100}%`;
 		};
 
@@ -51,8 +49,6 @@
 	.reading-progress__fill {
 		height: 100%;
 		width: 0;
-		/* sundown on the horizon: status orange that swells into a golden core
-		   around 65-80%, blended instead of hard-banded, with a soft halo */
 		background: linear-gradient(
 			90deg,
 			#ff7b00 0%,

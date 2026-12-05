@@ -122,9 +122,6 @@
 		border-bottom: 1px solid var(--color-dark-grey);
 	}
 
-	/* Contents rail: sits in the left gutter of the centered column, sticky while
-	   the post scrolls, starting at the title. Only shown once the gutter
-	   (228px per side) fits next to the 1040px column. */
 	.post-toc {
 		display: none;
 	}

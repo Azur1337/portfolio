@@ -1,28 +1,16 @@
 #!/usr/bin/env python3
-"""Image -> ASCII art (luminance mapped to character density).
-
-Reproduces the reference site's full-bleed ASCII look: bright image regions
-become dense glyphs, dark regions become sparse/space. Output is a plain .txt
-asset meant to be imported with Vite's `?raw` and shown in a <pre>, exactly
-like the existing footer ASCII art.
-
-Usage:
-    python scripts/image-to-ascii.py INPUT.png OUTPUT.txt [--cols 160] [--ramp " .:-=+*#%@"]
-"""
 
 import argparse
 import sys
 
 from PIL import Image, ImageOps
 
-# Dark -> light. Leftmost char = darkest cell, rightmost = brightest.
 DEFAULT_RAMP = " .:-=+*#%@"
 
 
 def image_to_ascii(path: str, cols: int, ramp: str, invert: bool, cell: float) -> str:
     im = Image.open(path)
     if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
-        # Composite transparency onto white so cut-outs don't read as black.
         bg = Image.new("RGB", im.size, (255, 255, 255))
         im = im.convert("RGBA")
         bg.paste(im, mask=im.split()[-1])
@@ -30,9 +18,6 @@ def image_to_ascii(path: str, cols: int, ramp: str, invert: bool, cell: float) -
     else:
         im = im.convert("RGB")
 
-    # `cell` is the monospace glyph height/width ratio (advance width vs line
-    # height). ~0.6 for Geist Mono, ~0.5 for a generic 2:1 cell. Scaling rows by
-    # it keeps the displayed ASCII aspect true so it fills the frame on both axes.
     aspect = im.height / im.width
     rows = max(1, int(cols * aspect * cell))
 
@@ -40,7 +25,6 @@ def image_to_ascii(path: str, cols: int, ramp: str, invert: bool, cell: float) -
     im = ImageOps.autocontrast(im, cutoff=1)
     gray = im.convert("L")
 
-    # Perceptual luminance (Rec. 601) via the grayscale channel directly.
     pixels = gray.load()
     last = len(ramp) - 1
     out_lines = []

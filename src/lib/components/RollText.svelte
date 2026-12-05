@@ -1,8 +1,6 @@
 <script lang="ts">
 	interface Props {
-		/** the text to print */
 		text: string;
-		/** seed for the deterministic random roll characters */
 		seed?: number;
 	}
 

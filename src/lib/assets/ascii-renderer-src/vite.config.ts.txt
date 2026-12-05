@@ -1,9 +1,6 @@
 import { defineConfig } from 'vite';
 import dts from 'vite-plugin-dts';
 
-// Lib build for @azur/ascii-renderer. The core renderer is the main entry
-// (`.`); the hand is a separate asset entry (`./hand`). The dts plugin emits
-// the matching .d.ts files so the package ships with types.
 export default defineConfig({
 	plugins: [
 		dts({

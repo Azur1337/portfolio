@@ -555,7 +555,7 @@ export class GlyphField {
 			regionKey
 		} = this;
 		const atlas = this.atlasCanvas;
-		if (!atlas) return; // no atlas (shouldn't happen in a browser)
+		if (!atlas) return;
 		const dpr = this.dpr;
 		const col = this.col;
 		const prevGlyph = this.prevGlyph;
@@ -655,7 +655,7 @@ export class GlyphField {
 						const step = Math.floor((time + phase) / 60);
 						const g = hash01((idx * 31 + step * 1000003) >>> 0);
 						glyph = this.atlas[Math.floor(g * this.atlas.length)];
-						// bandS is 1, so the blend lands exactly on the click color
+
 						key = clickKey;
 					}
 				}

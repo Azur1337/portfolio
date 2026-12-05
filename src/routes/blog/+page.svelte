@@ -6,7 +6,6 @@
 
 	let { data }: { data: PageData } = $props();
 
-	// "27 OCT 2026" from the ISO date in frontmatter
 	function formatEntryDate(iso: string): string {
 		const date = new Date(iso);
 		if (Number.isNaN(date.getTime())) return iso;
@@ -50,7 +49,6 @@
 					href={resolve(`/blog/${post.meta.slug}`)}
 					class="group relative block rounded-8 bg-off-white text-black transition-transform duration-200 hover:-translate-y-2"
 				>
-					<!-- punched notches on the perforation, index page dark bg shows through -->
 					<span
 						aria-hidden="true"
 						class="absolute -top-16 left-[57%] hidden size-32 -translate-x-1/2 rounded-full bg-[#181818] lg:block"

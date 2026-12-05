@@ -10,15 +10,12 @@
 
 	const isIndex = $derived(page.route.id === '/blog');
 	const backHref = $derived(isIndex ? resolve('/') : resolve('/blog'));
-	// posts read as a narrower sheet than the index; the shell (back row,
-	// dividers) matches so nothing sticks out past the content
 	const shellWidth = $derived(
 		page.route.id === '/blog/[slug]' ? 'max-w-[880px]' : 'max-w-[1040px]'
 	);
 </script>
 
 {#if isIndex}
-	<!-- index: dark page over the glyph field, ticket cards float on top -->
 	<div class="relative isolate min-h-svh bg-[#181818] text-white">
 		<div class="pointer-events-none absolute inset-0 -z-1">
 			<GlyphField
@@ -59,7 +56,6 @@
 		</div>
 	</div>
 {:else}
-	<!-- post pages: light sheet over a small, quiet glyph field -->
 	<div class="relative isolate min-h-svh bg-off-white text-black">
 		<div class="pointer-events-none absolute inset-0 -z-1">
 			<GlyphField
@@ -101,5 +97,4 @@
 	</div>
 {/if}
 
-<!-- hub: light paper footer under the dark field; posts keep the dark one -->
 <Footer dark={!isIndex} />

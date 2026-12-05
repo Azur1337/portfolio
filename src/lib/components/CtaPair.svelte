@@ -2,13 +2,9 @@
 	import RollText from '$lib/components/RollText.svelte';
 
 	interface Props {
-		/** Text of the left segment, e.g. "Read". */
 		first: string;
-		/** Text of the right segment, e.g. "Article". */
 		second: string;
-		/** Pulsing status dot in the top-right corner of the right segment. */
 		dot?: boolean;
-		/** Light segments (off-white on black text) for use on dark grounds. */
 		light?: boolean;
 	}
 

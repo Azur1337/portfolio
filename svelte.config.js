@@ -31,15 +31,12 @@ function mdsvexSvelte5(options) {
 }
 
 export default {
-	// .svx/.md are added for the blog (src/posts/*), compiled by mdsvex
 	extensions: ['.svelte', '.svx', '.md'],
 
 	compilerOptions: {
 		runes: true
 	},
 
-	// vitePreprocess handles <script lang="ts"> in .svelte; mdsvex turns the
-	// markdown posts into Svelte components with Shiki-highlighted code.
 	preprocess: [
 		vitePreprocess(),
 		mdsvexSvelte5({
@@ -47,7 +44,6 @@ export default {
 			highlight: {
 				highlighter: async (code, lang = 'text') => {
 					const html = await highlightCode(code, lang);
-					// mdsvex expects Svelte source that renders the HTML
 					return `{@html \`${html}\`}`;
 				}
 			}
@@ -56,11 +52,6 @@ export default {
 
 	kit: {
 		adapter: adapter(),
-		// inline all component CSS into the initial HTML as <style> tags. Lighthouse
-		// flagged the 3 emitted CSS files as render-blocking requests in the
-		// critical chain (each ~300ms under mobile throttling); inlining trades
-		// ~11KB of extra HTML for zero render-blocking round trips. (This Kit
-		// version takes a byte threshold; 64KB covers every style in the app)
 		inlineStyleThreshold: 65536
 	}
 };
