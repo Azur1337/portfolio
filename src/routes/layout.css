@@ -53,6 +53,8 @@
 	--color-mid-grey: #cbcbcb;
 	--color-ghost-grey: #dedede;
 	--color-accent: #ae8963;
+	/* live-status orange (nav dot, CTA dots): the reference's original #ff9100 */
+	--color-status: #ff9100;
 
 	/* Fluid type scale (the site's exact clamp() definitions). In @theme so
 	   Tailwind generates the text-headline-10 / text-body-20 / ... utilities. */

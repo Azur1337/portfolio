@@ -417,14 +417,14 @@
 		width: calc(var(--spacing) * 6);
 		height: calc(var(--spacing) * 6);
 		border-radius: 50%;
-		background: var(--color-accent);
+		background: var(--color-status);
 	}
 	.dot::before {
 		content: '';
 		position: absolute;
 		inset: 0;
 		border-radius: 50%;
-		background: var(--color-accent);
+		background: var(--color-status);
 		z-index: -1;
 		animation: status-ping 1.6s cubic-bezier(0, 0, 0.2, 1) infinite;
 	}
@@ -508,7 +508,7 @@
 		width: calc(var(--spacing) * 6);
 		height: calc(var(--spacing) * 6);
 		border-radius: 50%;
-		background: var(--color-accent);
+		background: var(--color-status);
 	}
 
 	.marquee {

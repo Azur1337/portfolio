@@ -3,7 +3,6 @@
 	import Lightbox from '$lib/components/Lightbox.svelte';
 	import PostToc from '$lib/components/PostToc.svelte';
 	import ReadingProgress from '$lib/components/ReadingProgress.svelte';
-	import { profile } from '$lib/data/profile';
 	import { copyCodeAction } from '$lib/utils/copy-code';
 	import { postImages } from '$lib/utils/post-images';
 	import type { PageData } from './$types';
@@ -62,41 +61,6 @@
 
 	<p class="mt-72 text-center font-mono text-caption-20 text-dark-grey">— end —</p>
 
-	<section
-		class="mt-40 rounded-8 border border-mid-grey p-28 lg:p-36"
-		aria-label="About the author"
-	>
-		<div class="flex items-start gap-20">
-			<span
-				aria-hidden="true"
-				class="flex size-56 shrink-0 items-center justify-center rounded-8 bg-black-deep font-mono text-body-20 font-medium text-accent"
-				>az</span
-			>
-			<div>
-				<h2 class="font-mono text-body-30 font-medium">{profile.name}</h2>
-				<p class="mt-8 max-w-[72ch] text-body-10 text-dark-grey">
-					{profile.role}. {profile.tagline}
-				</p>
-				<div class="mt-16 flex gap-20 font-mono text-caption-10 uppercase">
-					{#if profile.links.github}
-						<a
-							class="text-accent transition-colors hover:text-black"
-							href={profile.links.github}
-							target="_blank"
-							rel="noopener noreferrer">github ↗</a
-						>
-					{/if}
-					<a
-						class="text-accent transition-colors hover:text-black"
-						href={profile.links.linkedin}
-						target="_blank"
-						rel="noopener noreferrer">linkedin ↗</a
-					>
-				</div>
-			</div>
-		</div>
-	</section>
-
 	{#if data.latestPosts.length > 0}
 		<section class="mt-64" aria-label="Latest posts">
 			<h2 class="font-mono text-caption-10 text-dark-grey uppercase">latest posts</h2>
@@ -123,8 +87,13 @@
 	<footer class="mt-64 border-t border-mid-grey pt-24">
 		<a
 			href={resolve('/blog')}
-			class="font-mono text-caption-20 text-accent transition-colors hover:text-black"
-			>← Back to blog</a
+			class="group inline-flex items-baseline gap-8 font-mono text-caption-20 text-accent transition-colors hover:text-black"
+		>
+			<span
+				aria-hidden="true"
+				class="inline-block transition-transform duration-200 group-hover:-translate-x-4">←</span
+			>
+			Back to blog</a
 		>
 	</footer>
 </article>

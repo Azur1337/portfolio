@@ -1,9 +1,23 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import CtaPair from '$lib/components/CtaPair.svelte';
 	import Reveal from '$lib/components/Reveal.svelte';
 	import type { PageData } from './$types';
 
 	let { data }: { data: PageData } = $props();
+
+	// "27 OCT 2026" from the ISO date in frontmatter
+	function formatEntryDate(iso: string): string {
+		const date = new Date(iso);
+		if (Number.isNaN(date.getTime())) return iso;
+		return date
+			.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+			.toUpperCase();
+	}
+
+	function entryNumber(index: number): string {
+		return String(index + 1).padStart(3, '0');
+	}
 </script>
 
 <svelte:head>
@@ -11,15 +25,12 @@
 	<meta name="description" content="Engineering log and technical notes by Azur." />
 </svelte:head>
 
-<header class="mb-56 flex flex-col gap-24 lg:mb-72">
+<header class="mb-64 flex flex-col gap-24 lg:flex-row lg:items-start lg:justify-between lg:gap-64">
 	<Reveal>
-		<p class="font-mono text-caption-20 font-medium text-dark-grey uppercase">Engineering log</p>
+		<h1 class="font-sans text-headline-10 font-medium">Engineering Log</h1>
 	</Reveal>
 	<Reveal>
-		<h1 class="font-mono text-headline-10 font-medium">Blog</h1>
-	</Reveal>
-	<Reveal>
-		<p class="max-w-[56ch] text-body-20 text-dark-grey">
+		<p class="max-w-[44ch] text-body-10 text-white/85">
 			Notes on systems, security and web engineering: build logs, teardowns, and things worth
 			writing down.
 		</p>
@@ -27,44 +38,58 @@
 </header>
 
 {#if data.posts.length === 0}
-	<div class="font-mono text-caption-20 text-dark-grey">
+	<div class="font-mono text-caption-20 text-white/50">
 		<p><span class="text-accent">$</span> ls ./posts</p>
 		<p class="mt-12">no posts yet, check back soon.</p>
 	</div>
 {:else}
-	<ul class="flex flex-col gap-16">
-		{#each data.posts as post (post.meta.slug)}
+	<ul class="flex flex-col gap-40 lg:gap-48">
+		{#each data.posts as post, i (post.meta.slug)}
 			<li>
 				<a
 					href={resolve(`/blog/${post.meta.slug}`)}
-					class="group block rounded-8 border border-mid-grey p-24 transition-colors hover:border-accent lg:p-32"
+					class="group relative block rounded-8 bg-off-white text-black transition-transform duration-200 hover:-translate-y-2"
 				>
-					<div
-						class="flex flex-wrap items-baseline gap-x-16 gap-y-8 font-mono text-caption-10 uppercase"
-					>
-						<span class="text-accent tabular-nums">{post.meta.date}</span>
-						{#each post.meta.tags as tag (tag)}
-							<span class="text-dark-grey">#{tag}</span>
-						{/each}
-						<span class="ml-auto text-dark-grey tabular-nums">{post.meta.readingTime} min read</span
-						>
-					</div>
+					<!-- punched notches on the perforation, index page dark bg shows through -->
+					<span
+						aria-hidden="true"
+						class="absolute -top-16 left-[57%] hidden size-32 -translate-x-1/2 rounded-full bg-[#181818] lg:block"
+					></span>
+					<span
+						aria-hidden="true"
+						class="absolute -bottom-16 left-[57%] hidden size-32 -translate-x-1/2 rounded-full bg-[#181818] lg:block"
+					></span>
 
-					<div class="mt-16 flex items-start gap-12">
-						<span
-							aria-hidden="true"
-							class="mt-2 font-mono text-body-20 text-accent transition-transform group-hover:translate-x-4"
-							>&gt;</span
+					<div class="grid min-h-[280px] lg:min-h-[320px] lg:grid-cols-[57%_43%]">
+						<div
+							class="flex flex-col p-28 lg:border-r lg:border-dashed lg:border-dark-grey/40 lg:p-40"
 						>
-						<div class="min-w-0">
-							<h2 class="font-mono text-body-30 leading-tight font-medium">
+							<div
+								class="flex items-baseline justify-between gap-16 font-mono text-caption-20 text-dark-grey uppercase"
+							>
+								<span class="tabular-nums">Entry {entryNumber(i)}</span>
+								<span class="text-right tabular-nums"
+									>{formatEntryDate(post.meta.date)} · {post.meta.readingTime} min read</span
+								>
+							</div>
+							<h2
+								class="mt-auto max-w-[30ch] pt-32 font-sans text-[clamp(1.5rem,1.1rem+1.6vw,2.125rem)] leading-[1.1] font-medium tracking-[-0.015em]"
+							>
 								{post.meta.title}
 							</h2>
+						</div>
+
+						<div
+							class="flex flex-col border-t border-dashed border-dark-grey/40 p-28 lg:border-t-0 lg:p-40 lg:pl-36"
+						>
 							{#if post.meta.description}
-								<p class="mt-8 max-w-[72ch] text-body-10 text-dark-grey">
+								<p class="mt-auto text-body-10 leading-[1.5] text-dark-grey">
 									{post.meta.description}
 								</p>
 							{/if}
+							<div class="pt-24">
+								<CtaPair first="Read" second="Article" dot />
+							</div>
 						</div>
 					</div>
 				</a>

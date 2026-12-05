@@ -1,0 +1,10 @@
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -286,6 +286,7 @@
+         a > 0 && B(k * 2246822507) < a && (u = Math.floor(B(k * 3266489909) * this.atlas.length)), this.base[k] = u;
+       }
+     }
++    this.visible.set(this.base);
+     if (this.brightness = void 0, this.bitmap && this.bitmapCols > 0 && this.bitmapRows > 0) {
+       const r = Math.max(8, Math.round(t * this.regionWidthFraction)), c = Math.max(4, Math.round(i * this.regionHeightFraction));
+       this.regionCols = r, this.regionRows = c, this.regionCol0 = this.regionXFraction !== void 0 ? Math.min(t - r, Math.max(0, Math.round(t * this.regionXFraction))) : t - r, this.regionRow0 = this.regionYFraction !== void 0 ? Math.min(i - c, Math.max(0, Math.round(i * this.regionYFraction))) : i - c, this.brightness = this.sampleBitmap(r, c);
