@@ -46,15 +46,15 @@ SvelteKit, Rust, and Linux-based infrastructure.
 
 ## Stack
 
-| Layer     | Choice                                          |
-| --------- | ----------------------------------------------- |
-| Framework | SvelteKit + Svelte 5 (runes mode)               |
-| Styling   | Tailwind CSS v4                                 |
-| Graphics  | Canvas 2D (no WebGL)                            |
-| Language  | TypeScript (strict)                             |
-| Runtime   | Bun                                             |
-| Motion    | GSAP, Lenis                                     |
-| Fonts     | Geist Sans + Geist Mono (variable, self-hosted) |
+| Layer     | Choice                  |
+| --------- | ----------------------- |
+| Framework | SvelteKit + Svelte 5    |
+| Styling   | Tailwind CSS v4         |
+| Graphics  | Canvas 2D (no WebGL)    |
+| Language  | TypeScript              |
+| Runtime   | Bun                     |
+| Motion    | GSAP, Lenis             |
+| Fonts     | Geist Sans + Geist Mono |
 
 ## Run it locally
 
@@ -78,3 +78,7 @@ bun run test     # vitest
 azur@portfolio:~$ echo $LINKS
 https://0x187.dev https://github.com/Azur1337 https://www.linkedin.com/in/azurdev/
 ```
+
+[![Live site](https://img.shields.io/badge/live_site-0x187.dev-ae8963?style=flat-square)](https://0x187.dev)
+[![GitHub](https://img.shields.io/badge/github-Azur1337-232323?style=flat-square&logo=github&logoColor=white)](https://github.com/Azur1337)
+[![LinkedIn](https://img.shields.io/badge/linkedin-azurdev-232323?style=flat-square&logo=linkedin&logoColor=white)](https://www.linkedin.com/in/azurdev/)
