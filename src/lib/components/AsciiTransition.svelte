@@ -9,112 +9,26 @@
 
 		holdDuration?: number;
 
-		dissolveDuration?: number;
-
-		cellSize?: number;
+		revealDuration?: number;
 	}
 
-	let {
-		coverDuration = 650,
-		holdDuration = 140,
-		dissolveDuration = 800,
-		cellSize = 14
-	}: Props = $props();
+	let { coverDuration = 720, holdDuration = 0, revealDuration = 720 }: Props = $props();
 
-	const GLYPHS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789#%&@$*+=/\\|<>{}[]():;,.!?~^-_'];
+	const GLYPHS = [...'01<>[]{}()/\\|=+*#%&$@!?;:.~01ABCDEF0123456789'];
+	const TARGET_CELL_W = 12;
+	const TARGET_CELL_H = 17;
+	const RAMP = 1 / 0.12;
+	const OFFSET_SPAN = 0.88;
+	const BG_THRESHOLD = 0.35;
+	const GLYPH_FLOOR = 0.02;
+	const FLASH_MODULO = 19;
+	const LEVELS = 12;
+	const REDUCED_DURATION = 180;
 
-	const F2 = 0.5 * (Math.sqrt(3) - 1);
-	const G2 = (3 - Math.sqrt(3)) / 6;
-	const GRAD2 = [
-		[1, 1],
-		[-1, 1],
-		[1, -1],
-		[-1, -1],
-		[1, 0],
-		[-1, 0],
-		[0, 1],
-		[0, -1]
-	];
-
-	let perm = new Uint8Array(512);
-
-	function seedNoise(seed: number) {
-		const p = new Uint8Array(256);
-		for (let i = 0; i < 256; i++) p[i] = i;
-		let s = seed | 0;
-		for (let i = 255; i > 0; i--) {
-			s = (s + 0x6d2b79f5) | 0;
-			let t = Math.imul(s ^ (s >>> 15), 1 | s);
-			t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-			const j = ((t ^ (t >>> 14)) >>> 0) % (i + 1);
-			const tmp = p[i];
-			p[i] = p[j];
-			p[j] = tmp;
-		}
-		perm = new Uint8Array(512);
-		for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
-	}
-
-	function simplex2(x: number, y: number): number {
-		const s = (x + y) * F2;
-		const i = Math.floor(x + s);
-		const j = Math.floor(y + s);
-		const t = (i + j) * G2;
-		const x0 = x - (i - t);
-		const y0 = y - (j - t);
-		const i1 = x0 > y0 ? 1 : 0;
-		const j1 = x0 > y0 ? 0 : 1;
-		const x1 = x0 - i1 + G2;
-		const y1 = y0 - j1 + G2;
-		const x2 = x0 - 1 + 2 * G2;
-		const y2 = y0 - 1 + 2 * G2;
-		const ii = i & 255;
-		const jj = j & 255;
-		let n = 0;
-		let d = 0.5 - x0 * x0 - y0 * y0;
-		if (d > 0) {
-			d *= d;
-			const g = GRAD2[perm[ii + perm[jj]] & 7];
-			n += d * d * (g[0] * x0 + g[1] * y0);
-		}
-		d = 0.5 - x1 * x1 - y1 * y1;
-		if (d > 0) {
-			d *= d;
-			const g = GRAD2[perm[ii + i1 + perm[jj + j1]] & 7];
-			n += d * d * (g[0] * x1 + g[1] * y1);
-		}
-		d = 0.5 - x2 * x2 - y2 * y2;
-		if (d > 0) {
-			d *= d;
-			const g = GRAD2[perm[ii + 1 + perm[jj + 1]] & 7];
-			n += d * d * (g[0] * x2 + g[1] * y2);
-		}
-		return 70 * n;
-	}
-
-	function fbm(x: number, y: number, time: number, octaves: number): number {
-		let sum = 0;
-		let amp = 1;
-		let norm = 0;
-		let fx = x;
-		let fy = y;
-		for (let o = 0; o < octaves; o++) {
-			const dx = Math.cos(o * 2.399 + 1.7);
-			const dy = Math.sin(o * 2.399 + 4.1);
-			sum += amp * simplex2(fx + time * dx, fy + time * dy);
-			norm += amp;
-			amp *= 0.5;
-			fx *= 2;
-			fy *= 2;
-		}
-		return sum / norm;
-	}
-
-	function warpedField(x: number, y: number, time: number, seedOff: number): number {
-		const wx = fbm(x + 5.2 + seedOff, y + 1.3, time * 0.6, 2);
-		const wy = fbm(x - 1.7, y + 9.2 + seedOff, time * 0.6, 2);
-		return fbm(x + 0.9 * wx, y + 0.9 * wy, time, 4);
-	}
+	const clamp01 = (t: number) => (t < 0 ? 0 : t > 1 ? 1 : t);
+	const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+	const smooth01 = (t: number) => t * t * (3 - 2 * t);
+	const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 	let canvasEl: HTMLCanvasElement | undefined;
 	let ctx: CanvasRenderingContext2D | null = null;
@@ -123,34 +37,63 @@
 
 	let cols = 0;
 	let rows = 0;
-	let cellW = 8;
-	let cellH = 14;
+	let cellW = TARGET_CELL_W;
+	let cellH = TARGET_CELL_H;
+	let viewW = 0;
+	let viewH = 0;
 	let dpr = 1;
 	let glyphIdx = new Uint8Array(0);
+	let coverOffsets = new Float32Array(0);
+	let revealOffsets = new Float32Array(0);
+	let seeds = new Uint16Array(0);
+	let periods = new Float32Array(0);
 	let atlas: HTMLCanvasElement | undefined;
 	let atlasCellW = 0;
 	let atlasCellH = 0;
 
-	let phase = $state<'idle' | 'cover' | 'dissolve'>('idle');
+	let phase = $state<'idle' | 'cover' | 'reveal'>('idle');
 
 	let phaseStart = 0;
 	let rafId = 0;
 	let running = false;
+	let reducedMotion = false;
 	let coverResolve: (() => void) | undefined;
-	let dissolveResolve: (() => void) | undefined;
+	let revealResolve: (() => void) | undefined;
 
 	let busy = false;
 
 	let currentPath = '/';
 	const swapSettlers = new SvelteSet<() => void>();
 
-	const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-	const easeOutQuart = (t: number) => 1 - (1 - t) ** 4;
-	const smoothstep = (a: number, b: number, x: number) => {
-		const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-		return t * t * (3 - 2 * t);
-	};
-	const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+	function makeOffsets() {
+		const corners = new Float32Array(35);
+		for (let i = 0; i < corners.length; i++) corners[i] = Math.random();
+		const cells = cols * rows;
+		const raw = new Float32Array(cells);
+		let min = Infinity;
+		let max = -Infinity;
+		for (let y = 0; y < rows; y++) {
+			for (let x = 0; x < cols; x++) {
+				const gx = (x / cols) * 6;
+				const gy = (y / rows) * 4;
+				const xi = Math.floor(gx);
+				const yi = Math.floor(gy);
+				const fx = smooth01(gx - xi);
+				const fy = smooth01(gy - yi);
+				const v = yi * 7 + xi;
+				const top = lerp(corners[v] ?? 0, corners[v + 1] ?? 0, fx);
+				const bottom = lerp(corners[v + 7] ?? 0, corners[v + 8] ?? 0, fx);
+				const value = lerp(top, bottom, fy) + (Math.random() - 0.5) * 0.08;
+				raw[y * cols + x] = value;
+				if (value < min) min = value;
+				if (value > max) max = value;
+			}
+		}
+		const span = max - min || 1;
+		const out = new Float32Array(cells);
+		for (let i = 0; i < cells; i++) out[i] = ((raw[i] - min) / span) * OFFSET_SPAN;
+		return out;
+	}
 
 	function buildAtlas() {
 		const src = atlas ?? document.createElement('canvas');
@@ -162,7 +105,7 @@
 		src.width = atlasCellW * GLYPHS.length;
 		src.height = atlasCellH;
 		actx.clearRect(0, 0, src.width, src.height);
-		actx.font = `${cellH * dpr}px GeistMono, ui-monospace, monospace`;
+		actx.font = `${Math.round(cellH * 0.86) * dpr}px GeistMono, ui-monospace, monospace`;
 		actx.textAlign = 'center';
 		actx.textBaseline = 'middle';
 		actx.fillStyle = ink;
@@ -179,71 +122,100 @@
 		canvasEl.width = Math.max(1, Math.round(width * dpr));
 		canvasEl.height = Math.max(1, Math.round(height * dpr));
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		viewW = width;
+		viewH = height;
 
-		ctx.font = `${cellSize}px GeistMono, ui-monospace, monospace`;
-		const advance = ctx.measureText('M').width || cellSize * 0.6;
-		cellW = advance;
-		cellH = cellSize * 1.12;
-		cols = Math.ceil(width / cellW);
-		rows = Math.ceil(height / cellH);
+		cols = Math.max(1, Math.round(width / TARGET_CELL_W));
+		rows = Math.max(1, Math.round(height / TARGET_CELL_H));
+		cellW = width / cols;
+		cellH = height / rows;
 
 		const cells = cols * rows;
-		if (glyphIdx.length !== cells) glyphIdx = new Uint8Array(cells);
+		if (glyphIdx.length !== cells) {
+			glyphIdx = new Uint8Array(cells);
+			seeds = new Uint16Array(cells);
+			periods = new Float32Array(cells);
+			for (let c = 0; c < cells; c++) {
+				seeds[c] = Math.floor(65536 * Math.random());
+				periods[c] = 70 + 120 * Math.random();
+			}
+			coverOffsets = makeOffsets();
+			revealOffsets = makeOffsets();
+		}
 		for (let c = 0; c < cells; c++) glyphIdx[c] = (Math.random() * GLYPHS.length) | 0;
 		buildAtlas();
 	}
 
 	function drawFrame(now: number): number {
 		if (!ctx || !atlas || cols === 0 || rows === 0) return phase === 'idle' ? 1 : 0;
-		const dissolving = phase === 'dissolve';
-		const raw = Math.min(1, (now - phaseStart) / (dissolving ? dissolveDuration : coverDuration));
-		const p = dissolving ? easeInOutCubic(raw) : easeOutQuart(raw);
+		const dissolving = phase === 'reveal';
+		const duration = reducedMotion ? REDUCED_DURATION : dissolving ? revealDuration : coverDuration;
+		const r = clamp01((now - phaseStart) / duration);
 
-		const T = (dissolving ? 1 - p : p) * 1.1;
-		const time = now * 0.00035;
-		const seedOff = dissolving ? 37.1 : 0;
+		ctx.clearRect(0, 0, viewW, viewH);
+		ctx.globalAlpha = 1;
+		ctx.fillStyle = paper;
 
-		const unitsPerPx = 5.2 / (cols * cellW);
-		const churn = dissolving ? 0.12 : 0.08;
-
-		const bgAlpha = dissolving ? 1 - smoothstep(0, 0.3, p) : smoothstep(0.62, 0.95, p);
-		ctx.clearRect(0, 0, cols * cellW, rows * cellH);
-		if (bgAlpha > 0) {
-			ctx.globalAlpha = bgAlpha;
-			ctx.fillStyle = paper;
-			ctx.fillRect(0, 0, cols * cellW, rows * cellH);
+		if (reducedMotion) {
+			ctx.globalAlpha = dissolving ? 1 - r : r;
+			ctx.fillRect(0, 0, viewW, viewH);
 			ctx.globalAlpha = 1;
+			return r;
 		}
 
-		for (let r = 0; r < rows; r++) {
-			const fy = r * cellH * unitsPerPx;
-			const rowY = r * cellH;
-			const rowBase = r * cols;
-			for (let c = 0; c < cols; c++) {
-				const fx = c * cellW * unitsPerPx;
+		const offsets = dissolving ? revealOffsets : coverOffsets;
 
-				const f = 0.5 + 0.5 * warpedField(fx, fy, time, seedOff);
-				if (f > T) continue;
-				const idx = rowBase + c;
-
-				if (Math.abs(f - T) < 0.05 || Math.random() < churn) {
-					glyphIdx[idx] = (Math.random() * GLYPHS.length) | 0;
+		if (!dissolving && r >= 1) {
+			ctx.fillRect(0, 0, viewW, viewH);
+		} else {
+			ctx.beginPath();
+			for (let y = 0; y < rows; y++) {
+				const rowY = Math.floor(y * cellH);
+				const rowBase = y * cols;
+				for (let x = 0; x < cols; x++) {
+					const u = clamp01((r - (offsets[rowBase + x] ?? 0)) * RAMP);
+					const covered = dissolving ? 1 - u : u;
+					if (covered >= BG_THRESHOLD) {
+						ctx.rect(Math.floor(x * cellW), rowY, Math.ceil(cellW) + 1, Math.ceil(cellH) + 1);
+					}
 				}
-				const g = glyphIdx[idx];
+			}
+			ctx.fill();
+		}
+
+		for (let y = 0; y < rows; y++) {
+			const rowY = y * cellH;
+			const rowBase = y * cols;
+			for (let x = 0; x < cols; x++) {
+				const idx = rowBase + x;
+				const u = clamp01((r - (offsets[idx] ?? 0)) * RAMP);
+				const depth = dissolving ? 1 - u : u;
+				if (depth <= GLYPH_FLOOR) continue;
+				const seed = seeds[idx] ?? 0;
+				const tick = Math.floor((now + seed) / (periods[idx] || 100));
+				const flash = (seed + tick) % FLASH_MODULO === 0;
+				const osc = 0.35 + 0.5 * (0.5 + 0.5 * Math.sin(0.004 * now + seed));
+				const bright = (u > 0 && u < 1) || flash ? 1 : osc;
+				let level = Math.floor(bright * Math.min(1, 1.3 * depth) * LEVELS);
+				if (level <= 0) continue;
+				if (level >= LEVELS) level = LEVELS - 1;
+				const g = (seed + tick) % GLYPHS.length;
+				ctx.globalAlpha = (level + 1) / LEVELS;
 				ctx.drawImage(
 					atlas,
 					g * atlasCellW,
 					0,
 					atlasCellW,
 					atlasCellH,
-					c * cellW,
+					x * cellW,
 					rowY,
 					cellW,
 					cellH
 				);
 			}
 		}
-		return p;
+		ctx.globalAlpha = 1;
+		return r;
 	}
 
 	function loop(now: number) {
@@ -256,12 +228,12 @@
 				coverResolve();
 				coverResolve = undefined;
 			}
-		} else if (phase === 'dissolve') {
+		} else if (phase === 'reveal') {
 			stopLoop();
 			phase = 'idle';
-			if (dissolveResolve) {
-				dissolveResolve();
-				dissolveResolve = undefined;
+			if (revealResolve) {
+				revealResolve();
+				revealResolve = undefined;
 			}
 		}
 	}
@@ -275,7 +247,7 @@
 	function stopLoop() {
 		running = false;
 		cancelAnimationFrame(rafId);
-		ctx?.clearRect(0, 0, canvasEl?.width ?? 0, canvasEl?.height ?? 0);
+		ctx?.clearRect(0, 0, viewW, viewH);
 	}
 
 	function beginCover(): Promise<void> {
@@ -289,13 +261,13 @@
 		});
 	}
 
-	function beginDissolve(): Promise<void> {
+	function beginReveal(): Promise<void> {
 		return new Promise((resolve) => {
-			phase = 'dissolve';
+			phase = 'reveal';
 			phaseStart = performance.now();
-			dissolveResolve = resolve;
+			revealResolve = resolve;
 			startLoop();
-			setTimeout(resolve, dissolveDuration + 1500);
+			setTimeout(resolve, revealDuration + 1500);
 		});
 	}
 
@@ -313,11 +285,13 @@
 
 	async function runTransition(to: URL, replaceState = false) {
 		busy = true;
+		reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 		try {
 			const styles = getComputedStyle(document.documentElement);
 			paper = styles.getPropertyValue('--ascii-transition-bg').trim() || '#000';
 			ink = styles.getPropertyValue('--ascii-transition-color').trim() || '#fff';
 			buildAtlas();
+			document.documentElement.setAttribute('data-vt-loading', '');
 
 			await beginCover();
 
@@ -329,8 +303,9 @@
 			}
 
 			await wait(holdDuration);
-			await beginDissolve();
+			await beginReveal();
 		} finally {
+			document.documentElement.removeAttribute('data-vt-loading');
 			if (phase !== 'idle') {
 				stopLoop();
 				phase = 'idle';
@@ -345,7 +320,6 @@
 
 			if (nav.type !== 'link' && nav.type !== 'popstate' && nav.type !== 'form') return;
 			if (!nav.to || nav.willUnload) return;
-			if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 			const to = nav.to.url;
 			if (to.origin !== window.location.origin) return;
 
@@ -373,10 +347,9 @@
 		currentPath = window.location.pathname;
 
 		document.fonts
-			?.load(`${cellSize}px GeistMono`)
+			?.load(`${Math.round(TARGET_CELL_H * 0.86)}px GeistMono`)
 			.then(buildAtlas)
 			.catch(() => {});
-		seedNoise(0x5eed);
 		rebuildGrid(window.innerWidth, window.innerHeight);
 
 		const ro = new ResizeObserver(() => {
@@ -393,9 +366,9 @@
 			phase = 'idle';
 			busy = false;
 			coverResolve?.();
-			dissolveResolve?.();
+			revealResolve?.();
 			coverResolve = undefined;
-			dissolveResolve = undefined;
+			revealResolve = undefined;
 			for (const settle of [...swapSettlers]) settle();
 			atlas = undefined;
 			ctx = null;
@@ -408,6 +381,7 @@
 <canvas
 	bind:this={canvasEl}
 	aria-hidden="true"
+	data-ascii-curtain={phase}
 	class="fixed inset-0 z-[2147483647] h-full w-full {active
 		? 'pointer-events-auto'
 		: 'pointer-events-none opacity-0'}"
