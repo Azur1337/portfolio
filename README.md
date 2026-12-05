@@ -1,6 +1,6 @@
 # Azur · Portfolio
 
-<img src="readme/hero.png" alt="Hero: pixel-art AZUR wordmark on warm paper, rotating text rings on a black field, terminal-style nav" width="100%">
+<img src="readme/hero.png" alt="Hero: pixel-art AZUR wordmark on warm paper, rotating text rings on a black field" width="100%">
 
 ```text
 azur@portfolio:~$ whoami
@@ -11,73 +11,38 @@ azur@portfolio:~$ cat status.txt
 available for part-time & freelance
 ```
 
-This repo builds [0x187.dev](https://0x187.dev), a portfolio that reads
-as a terminal session exploring a developer. The accent is copper
-`#ae8963`; the live-status dots run orange `#ff9100`.
+This repo builds [0x187.dev](https://0x187.dev), my portfolio. I build
+high-performance web applications and system tools, specialized in
+SvelteKit, Rust, and Linux-based infrastructure.
 
-The repo is part of the exhibit. The site's "The code" section opens the
-renderer's real source in a fake editor, so the commits and this README
-are portfolio pieces too.
+## Work
 
-## What you are looking at
+<img src="readme/work.png" alt="Selected work section with project cards over an ASCII field" width="100%">
 
-### ./work
-
-Eight projects. The two GFOS builds were competition pieces: 1st place
-in 2024 (Workwatch), 2nd in 2025 (Worksale), and neither ever took real
-users. HRTime is the opposite, an enterprise platform serving thousands
-of users in production. Chip-8 runs a whole CPU in the browser via
-WebAssembly; Primitive, my Rust port of fogleman/primitive, I verified
-against the Go binary on score trajectory and pixel diff. The cards
-show ASCII because the real screenshots only crossfade in on hover.
-
-### ./how-i-think
-
-The nine habits that have saved me from the most bugs. The field behind
-them is not an image: a 160x88 brightness bitmap sampled into the glyph
-grid at runtime. Click it and a band travels off the screen; its speed
-derives from the distance to the far corner, so the crossing takes the
-same time on every screen. Habit 001, "Respect the main thread", is why
-the renderer bakes its atlas instead of shaping text per frame.
-
-### ./the-code
-
-`packages/` is gitignored here, so the source the editor shows ships as
-byte-identical `.txt` mirrors under
-`src/lib/assets/ascii-renderer-src/`; the panel's line numbers are the
-real file's. The flicker's PRNG is seeded `0x187`, the same number as
-the domain.
-
-### ./footer
-
-The art is generated, not typed: `scripts/image-to-ascii.py` maps
-luminance onto a glyph density ramp and corrects the cell aspect
-(monospace cells are ~0.6 as wide as they are tall) so it fills the
-frame. Email is the fastest way to me; I reply within a day or two.
-
-## Two engines
-
-The two hard problems are not app code. Each lives in its own package,
-with its own tests.
-
-`azur-ascii-renderer` ([source](https://github.com/Azur1337/ascii-renderer))
-draws every glyph field on the site. Shaping text with `fillText` every
-frame janked: live text layout is a main-thread cost. So each glyph is
-baked once into an offscreen atlas at device-pixel resolution, a frame
-is a `drawImage` blit tinted by `globalAlpha`, and only cells whose
-glyph or color changed get redrawn. The grid targets ~77 rows, which
-reads as dense at 16:9 on any screen.
-
-`azur-text-splitter` drives the reveals. It reads line breaks off the
-layout with `Range.getClientRects()` instead of guessing them, then cuts
-the DOM at those points, so whatever wrapped the text (a `<br>`,
-`text-wrap: balance`, hyphenation, a float) comes out the way the
-browser painted it. Emoji and scripts without spaces go through
-`Intl.Segmenter` where available.
-
-The hero rings are plain Canvas 2D, not WebGL. Press one and it charges:
-~0.45 s dead time, a near-linear drift to 0.94 scale over ~2 s, release
-springs back with a small overshoot.
+- **Workwatch** · SvelteKit, Java, PostgreSQL · 1st place, GFOS
+  Innovationsaward 2024. Real-time attendance over WebSockets; I owned
+  the front end. [Live](https://gfos24.0x187.dev)
+- **Worksale** · SvelteKit, Java, PostgreSQL · 2nd place, GFOS
+  Innovationsaward 2025. The 2024 build rearchitected around one source
+  of truth. [Live](https://gfos25.0x187.dev)
+- **HRTime** · .NET 10, Blazor Server, C# · Enterprise HR platform
+  rebuilt from a .NET 6 monolith. In production, serving thousands of
+  users.
+- **Primitive** · Rust · A port of fogleman/primitive, verified against
+  the Go binary on score trajectory and pixel diff.
+  [Live](https://primitive.0x187.dev)
+- **Chip-8 Emulator** · Rust, WebAssembly · The whole CPU in the
+  browser, cycle-accurate, with a debugger that steps registers and
+  memory. [Live](https://chip8.0x187.dev)
+- **FileConv** · FFmpeg, WebAssembly · Multimedia conversion that runs
+  entirely client-side; files never leave the browser.
+  [Live](https://fileconv.0x187.dev)
+- **azur-ascii-renderer** · TypeScript, Canvas 2D · The engine behind
+  every glyph field on this site.
+  [Repo](https://github.com/Azur1337/ascii-renderer)
+- **Ruhrpottmetaller** · Design + build, Figma to production · Corporate
+  site for a German metal-recycling company.
+  [Live](https://ruhrpottmetall.de)
 
 ## Stack
 
@@ -90,7 +55,6 @@ springs back with a small overshoot.
 | Runtime   | Bun                                             |
 | Motion    | GSAP, Lenis                                     |
 | Fonts     | Geist Sans + Geist Mono (variable, self-hosted) |
-| Hero name | Upheaval, a 20px bitmap font (by énigma)        |
 
 ## Run it locally
 
@@ -100,20 +64,13 @@ bun run dev      # http://localhost:5173
 bun run build    # production build (adapter-node)
 bun run check    # type check
 bun run lint     # prettier + eslint
-bun run test     # app-side vitest; the engine suites live with the engines
+bun run test     # vitest
 ```
-
-The Playwright suite runs against the dev server; its specs are not
-committed here, so `bun run test:e2e` works on my machine only.
 
 ## Deploy
 
-`docker compose up --build` serves the Node build on :3000, healthcheck
-at `/healthz`. Component CSS is inlined into the initial HTML:
-Lighthouse flagged the three emitted CSS files as render-blocking
-(~300 ms each under mobile throttling), so the trade is ~11 KB of extra
-HTML for zero round trips. Analytics is a self-hosted Umami, cookieless,
-disclosed in the [imprint](https://0x187.dev/imprint).
+`docker compose up --build` serves the site on :3000, healthcheck at
+`/healthz`.
 
 ---
 
