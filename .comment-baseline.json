@@ -1,0 +1,11 @@
+{
+  "src/lib/components/CodeEditor.svelte": 5,
+  "src/lib/components/Footer.svelte": 2,
+  "src/routes/+page.svelte": 1,
+  "packages/ascii-renderer/src/glyph-field.ts": 1,
+  "packages/ascii-renderer/src/index.ts": 2,
+  "scripts/capture-transition.mjs": 2,
+  "scripts/comment-baseline.mjs": 5,
+  "eslint.config.js": 3,
+  "svelte.config.js": 1
+}

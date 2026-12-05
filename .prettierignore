@@ -15,5 +15,8 @@ bun.lockb
 # agent probe artifacts (screenshots, reports, logs)
 /tmp/
 
+# generated ratchet baseline
+/.comment-baseline.json
+
 # Lighthouse run artifacts
 /lh-mobile.json

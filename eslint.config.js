@@ -1,5 +1,6 @@
 import prettier from 'eslint-config-prettier';
 import path from 'node:path';
+import fs from 'node:fs';
 import js from '@eslint/js';
 import svelte from 'eslint-plugin-svelte';
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
@@ -8,8 +9,48 @@ import ts from 'typescript-eslint';
 
 const gitignorePath = path.resolve(import.meta.dirname, '.gitignore');
 
+// Ratchet baseline: per-file allowed prose-comment counts. Only shrinks over
+// time (scripts/comment-baseline.mjs refuses increases), so new prose comments
+// fail lint while existing ones are grandfathered until deleted.
+const baselinePath = path.resolve(import.meta.dirname, '.comment-baseline.json');
+const commentBaseline = fs.existsSync(baselinePath)
+	? JSON.parse(fs.readFileSync(baselinePath, 'utf8'))
+	: {};
+
+const DIRECTIVE =
+	/^(eslint-disable|svelte-ignore|prettier-ignore|@ts-|@vitest-environment|@type|!\s)/;
+
+const noProseComments = {
+	meta: {
+		type: 'problem',
+		docs: {
+			description:
+				'Prose comments are banned. Record decisions in docs/adr instead; see .agents/skills/delete-comment.'
+		}
+	},
+	create(context) {
+		const comments = context.sourceCode
+			.getAllComments()
+			.filter((c) => !DIRECTIVE.test(c.value.trim().replace(/^[/*\s]+/, '')));
+		const rel = path.relative(process.cwd(), context.filename);
+		const allowed = commentBaseline[rel] ?? 0;
+		if (comments.length <= allowed) return {};
+		const first = comments[allowed];
+		return {
+			Program: () =>
+				context.report({
+					loc: first.loc,
+					message: `Prose comment banned: ${comments.length} in ${rel}, baseline allows ${allowed}. Move the decision to docs/adr and delete the comment.`
+				})
+		};
+	}
+};
+
 export default defineConfig(
 	includeIgnoreFile(gitignorePath),
+	{
+		plugins: { portfolio: { rules: { 'no-prose-comments': noProseComments } } }
+	},
 	js.configs.recommended,
 	ts.configs.recommended,
 	svelte.configs.recommended,
@@ -18,10 +59,7 @@ export default defineConfig(
 	{
 		languageOptions: { globals: { ...globals.browser, ...globals.node } },
 		rules: {
-			// typescript-eslint strongly recommend that you do not use the no-undef lint rule on TypeScript projects.
-			// see: https://typescript-eslint.io/troubleshooting/faqs/eslint/#i-get-errors-from-the-no-unused-vars-rule-about-global-variables-not-being-defined-even-though-there-are-no-typescript-errors
 			'no-undef': 'off',
-			// Allow intentionally-unused parameters prefixed with `_` (e.g. placeholder APIs).
 			'@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }]
 		}
 	},
@@ -36,26 +74,18 @@ export default defineConfig(
 		}
 	},
 	{
-		// Nav.svelte uses in-page hash anchors (#section) that Lenis smooth-scrolls.
-		// That is not SvelteKit route navigation, so the resolve() rule is a false
-		// positive for this file.
 		files: ['src/lib/components/Nav.svelte', 'src/routes/+page.svelte'],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off'
 		}
 	},
 	{
-		// CvModal.svelte's download link points at a static asset (/resume-*.pdf),
-		// not a SvelteKit route, so resolve() does not apply.
 		files: ['src/lib/components/CvModal.svelte'],
 		rules: {
 			'svelte/no-navigation-without-resolve': 'off'
 		}
 	},
 	{
-		// These components render external links (GitHub, LinkedIn, press, mailto)
-		// with hrefs coming from the data files, and AsciiTransition navigates to
-		// an already-resolved URL object. resolve() does not apply to any of them.
 		files: [
 			'src/lib/components/Faq.svelte',
 			'src/lib/components/Footer.svelte',
@@ -69,8 +99,8 @@ export default defineConfig(
 		}
 	},
 	{
-		// Override or add rule settings here, such as:
-		// 'svelte/button-has-type': 'error'
-		rules: {}
+		rules: {
+			'portfolio/no-prose-comments': 'error'
+		}
 	}
 );
