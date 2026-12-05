@@ -59,8 +59,8 @@
 				</div>
 
 				<p class="text-caption-20 {blurb}">
-					Open for part-time & freelance work. The fastest way to reach me is email, I reply within
-					a day or two.
+					Not looking for new roles right now. For anything else, email is fastest, I reply within a
+					day or two.
 				</p>
 
 				<a

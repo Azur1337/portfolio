@@ -12,10 +12,10 @@
 	}
 
 	const items: NavItem[] = [
-		{ label: 'APPROACH', href: '#how-i-think' },
-		{ label: 'CODE', href: '#the-code' },
 		{ label: 'WORK', href: '#work' },
 		{ label: 'STATUS', href: '#offer', dot: true },
+		{ label: 'APPROACH', href: '#how-i-think' },
+		{ label: 'CODE', href: '#the-code' },
 		{ label: 'FAQ', href: '#faq' },
 		{ label: 'BLOG', href: '/blog' }
 	];
@@ -23,6 +23,8 @@
 	const isAnchor = (href: string) => href.startsWith('#');
 
 	const onHome = $derived(page.route.id === '/');
+	const routeId = $derived(page.route.id ?? '');
+	const onBlog = $derived(routeId === '/blog' || routeId.startsWith('/blog/'));
 	const hrefFor = (href: string) => (isAnchor(href) && !onHome ? `/${href}` : href);
 
 	function onNavClick(e: MouseEvent, href: string) {
@@ -54,7 +56,7 @@
 	}
 	const itemRolls = items.map((item, i) => makeRolls(item.label, i + 1));
 
-	const marqueePhrase = 'AVAILABLE FOR PART-TIME & FREELANCE';
+	const marqueePhrase = 'OFF THE MARKET · OPEN TO COLLAB';
 
 	const marqueeHalf = Array(6)
 		.fill(marqueePhrase + '    ')
@@ -180,7 +182,8 @@
 							<li>
 								<a
 									class="navlink"
-									class:active={itemIndex === activeIndex}
+									class:active={itemIndex === activeIndex || (item.href === '/blog' && onBlog)}
+									aria-current={item.href === '/blog' && onBlog ? 'page' : undefined}
 									href={hrefFor(item.href)}
 									target={isExternal(item.href) ? '_blank' : undefined}
 									rel={isExternal(item.href) ? 'noreferrer' : undefined}
@@ -229,6 +232,8 @@
 							<li>
 								<a
 									class="dropdownlink"
+									class:active={item.href === '/blog' && onBlog}
+									aria-current={item.href === '/blog' && onBlog ? 'page' : undefined}
 									href={hrefFor(item.href)}
 									target={isExternal(item.href) ? '_blank' : undefined}
 									rel={isExternal(item.href) ? 'noreferrer' : undefined}
@@ -502,6 +507,9 @@
 	}
 	.dropdownlink:hover,
 	.dropdownlink:focus-visible {
+		color: var(--color-white);
+	}
+	.dropdownlink.active {
 		color: var(--color-white);
 	}
 	.dot-inline {

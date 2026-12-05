@@ -49,7 +49,7 @@
 				<ul
 					class="flex flex-1 flex-col gap-4 rounded-8 bg-black p-16 font-mono text-caption-10 uppercase lg:p-32"
 				>
-					{#each status.looking as line, i (line.text)}
+					{#each status.currently as line, i (line.text)}
 						<li class="flex gap-24">
 							<span class="text-dark-grey tabular-nums">{pad(i + 1)}</span>
 							<span class="text-ghost-grey">{line.text}</span>

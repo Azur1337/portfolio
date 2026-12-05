@@ -22,7 +22,7 @@ export const profile: Profile = {
 	tagline:
 		'Building high-performance web applications & system tools. Specialized in SvelteKit, Rust, and Linux-based infrastructure.',
 	location: 'Bochum, Germany (remote)',
-	status: 'Available for part-time & freelance',
+	status: 'Off the job market; open to collaboration',
 	philosophy: 'Every pixel matters. Consistency is key. User experience drives business success.',
 	links: {
 		portfolio: 'https://0x187.dev',

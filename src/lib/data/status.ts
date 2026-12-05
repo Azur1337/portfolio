@@ -11,7 +11,7 @@ export interface Status {
 
 	statusWord: string;
 
-	looking: StatusLine[];
+	currently: StatusLine[];
 
 	contactChip: string;
 
@@ -34,14 +34,13 @@ export interface Status {
 }
 
 export const status: Status = {
-	headline: ['Computer science student.', 'Open to specific roles.', 'Based in Bochum.'],
+	headline: ['Computer science student.', 'Off the job market.', 'Based in Bochum.'],
 	chip: 'STATUS',
-	status: 'OPEN TO PART-TIME',
-	statusWord: 'AVAILABLE',
-	looking: [
-		{ text: 'B.SC. COMPUTER SCIENCE, HOCHSCHULE BOCHUM' },
-		{ text: 'FULLSTACK & FRONTEND ROLES, WEB + SYSTEMS' },
-		{ text: 'PART-TIME & FREELANCE, REMOTE (EU)' }
+	status: 'NOT LOOKING FOR ROLES',
+	statusWord: 'EMPLOYED',
+	currently: [
+		{ text: 'SOFTWARE DEVELOPER AT ADESSO SE' },
+		{ text: 'B.SC. COMPUTER SCIENCE, HOCHSCHULE BOCHUM' }
 	],
 	contactChip: 'CONTACT',
 	contactWord: 'REACH ME',
@@ -52,5 +51,5 @@ export const status: Status = {
 	linkedin: 'azurdev',
 	linkedinUrl: 'https://www.linkedin.com/in/azurdev/',
 	blogUrl: '/blog',
-	note: 'The fastest way to reach me is email. I reply within a day or two.'
+	note: 'Not looking for new roles right now. Open to collaboration and questions about the work. Email is fastest, I reply within a day or two.'
 };
