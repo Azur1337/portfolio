@@ -12,6 +12,8 @@ bun.lockb
 # Miscellaneous
 /static/
 /frames-tmp/
+# agent probe artifacts (screenshots, reports, logs)
+/tmp/
 
 # Lighthouse run artifacts
 /lh-mobile.json
