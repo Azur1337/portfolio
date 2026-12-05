@@ -11,11 +11,9 @@ azur@portfolio:~$ cat status.txt
 available for part-time & freelance
 ```
 
-This repo builds [0x187.dev](https://0x187.dev). I took
-[contentarchitecture.dev](https://contentarchitecture.dev), a SaaS sales
-page, and rebuilt it 1:1 as a terminal session exploring a developer. The
-accent is mine: copper `#ae8963`. The live-status dots still use the
-reference's orange, `#ff9100`.
+This repo builds [0x187.dev](https://0x187.dev), a portfolio that reads
+as a terminal session exploring a developer. The accent is copper
+`#ae8963`; the live-status dots run orange `#ff9100`.
 
 The repo is part of the exhibit. The site's "The code" section opens the
 renderer's real source in a fake editor, so the commits and this README
@@ -77,11 +75,9 @@ the DOM at those points, so whatever wrapped the text (a `<br>`,
 browser painted it. Emoji and scripts without spaces go through
 `Intl.Segmenter` where available.
 
-The reference renders its hero rings in WebGL; mine are plain Canvas 2D.
-Matching its charge timing took a CDP screencast, because the reference
-would not give up its canvas pixels (`preserveDrawingBuffer: false`):
-~0.45 s dead time after press, a near-linear drift to 0.94 scale over
-~2 s, release springs back with a small overshoot.
+The hero rings are plain Canvas 2D, not WebGL. Press one and it charges:
+~0.45 s dead time, a near-linear drift to 0.94 scale over ~2 s, release
+springs back with a small overshoot.
 
 ## Stack
 

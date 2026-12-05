@@ -53,7 +53,7 @@ vite.config.ts.timestamp-*
 /scripts/lh-stub.json
 /scripts/strip-comments.mjs
 
-# Research probes and scratch listings (reference-site measurements, frame stats)
+# Research probes and scratch listings (probe measurements, frame stats)
 /scripts/probe-*.mjs
 /scripts/analyze-frames.mjs
 /scripts/capture-transition.mjs

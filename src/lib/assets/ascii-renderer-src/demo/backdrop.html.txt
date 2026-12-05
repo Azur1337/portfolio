@@ -5,7 +5,7 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>ascii-renderer backdrop demo</title>
 		<style>
-			/* the reference site's mono font (Geist Mono, variable 100-900) */
+			/* the site's mono font (Geist Mono, variable 100-900) */
 			@font-face {
 				font-family: GeistMono;
 				src: url('./fonts/GeistMono.woff2') format('woff2');

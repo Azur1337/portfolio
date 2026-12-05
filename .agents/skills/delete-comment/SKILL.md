@@ -31,7 +31,7 @@ Read every in-scope file and label each prose comment:
   file an issue describing the hack. If GitHub issue write is forbidden (403),
   append the issue to `docs/comment-review-issues.md` for manual filing.
 - DECISION: records a non-obvious decision, constraint, tradeoff, or
-  reference-site parity note. Move it into `docs/adr/` (grouped per module) and
+  parity note. Move it into `docs/adr/` (grouped per module) and
   delete it from the code.
 
 ## Apply
