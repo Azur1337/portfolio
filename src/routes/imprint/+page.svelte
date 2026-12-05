@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Footer from '$lib/components/Footer.svelte';
 	import { profile } from '$lib/data/profile';
 	import { email } from '$lib/email';
 	import { resolve } from '$app/paths';
@@ -64,3 +65,5 @@
 		</div>
 	</div>
 </div>
+
+<Footer />

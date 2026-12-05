@@ -1,13 +1,11 @@
 <script lang="ts">
 	import CtaPair from '$lib/components/CtaPair.svelte';
 	import RollText from '$lib/components/RollText.svelte';
-	import TextRings from '$lib/components/canvas/TextRings.svelte';
 	import { email } from '$lib/email';
 	import { status } from '$lib/data/status';
 	import { resolve } from '$app/paths';
 
 	interface Props {
-		/** Dark terminal-styled footer (default); pass false for the light paper variant. */
 		dark?: boolean;
 	}
 
@@ -35,80 +33,9 @@
 		{ label: 'LinkedIn', href: status.linkedinUrl, external: true }
 	];
 	const legalLinks = [{ label: 'Imprint', href: resolve('/imprint'), external: false }];
-
-	// Scroll-driven reveal stage (light variant only, like the reference site):
-	// a sticky black viewport of text rings; a paper "eye" circle grows with
-	// scroll progress, the copy fades in, then the stage releases into the
-	// light footer below.
-	let regionEl = $state<HTMLDivElement | undefined>();
-	let progress = $state(0);
-	let minSide = $state(800);
-
-	$effect(() => {
-		if (dark || !regionEl) return;
-		const el = regionEl;
-		const update = () => {
-			const r = el.getBoundingClientRect();
-			const total = r.height - innerHeight;
-			progress = total > 0 ? Math.min(1, Math.max(0, -r.top / total)) : 0;
-			minSide = Math.min(innerWidth, innerHeight);
-		};
-		let raf = 0;
-		const onScroll = () => {
-			cancelAnimationFrame(raf);
-			raf = requestAnimationFrame(update);
-		};
-		update();
-		addEventListener('scroll', onScroll, { passive: true });
-		addEventListener('resize', onScroll);
-		return () => {
-			removeEventListener('scroll', onScroll);
-			removeEventListener('resize', onScroll);
-			cancelAnimationFrame(raf);
-		};
-	});
-
-	const easeOut = (t: number) => 1 - (1 - t) ** 3;
-	const eye = $derived(minSide * (0.1 + 0.8 * easeOut(progress)));
-	const copyOpacity = $derived(Math.min(1, Math.max(0, (progress - 0.55) / 0.3)));
-	const ringsScale = $derived(1 + 0.5 * easeOut(progress));
 </script>
 
 <footer id="footer" class={shell}>
-	{#if !dark}
-		<div
-			bind:this={regionEl}
-			class="reveal-region relative isolate hidden h-svh bg-black motion-safe:block lg:h-[180svh]"
-		>
-			<div class="sticky top-0 flex h-svh items-center justify-center overflow-hidden">
-				<div class="absolute inset-0" style="transform: scale({ringsScale})">
-					<TextRings
-						interactive={false}
-						text="AZUR · FULLSTACK ENGINEER · WEB · SYSTEMS · DESIGN · "
-						background="#000"
-						ink="#f1eee7"
-						maxFps={30}
-					/>
-				</div>
-				<div
-					class="reveal-eye relative flex items-center justify-center overflow-hidden rounded-full bg-off-white text-black"
-					style="width: {eye}px; height: {eye}px"
-				>
-					<div
-						class="flex w-[70%] flex-col items-center gap-28 text-center"
-						style="opacity: {copyOpacity}"
-					>
-						<h2 class="text-headline-10 font-medium text-balance">
-							Open for part-time<br />& freelance work.
-						</h2>
-						<a href="mailto:{email}" class="group inline-flex w-fit items-center">
-							<CtaPair first="Say" second="Hello" />
-						</a>
-					</div>
-				</div>
-			</div>
-		</div>
-	{/if}
 	<div class="mx-auto w-full max-w-[1920px] px-16 py-72 lg:px-80 lg:py-120">
 		<div class="flex flex-col gap-48 lg:flex-row lg:items-start lg:justify-between lg:gap-64">
 			<div class="flex max-w-[440px] flex-col gap-24">
@@ -148,7 +75,6 @@
 			<div class="flex gap-64 font-mono text-caption-20 uppercase lg:mr-[10vw]">
 				<div class="flex flex-col gap-12">
 					<p class={colHeading}>Resources</p>
-					<!-- href is a mix of resolve()d internal paths and literal external URLs -->
 					<!-- eslint-disable svelte/no-navigation-without-resolve -->
 					{#each resourceLinks as link, li (link.label)}
 						<a
