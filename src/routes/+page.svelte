@@ -324,14 +324,7 @@
 
 <section id="work" class="relative isolate bg-[#181818] py-72 text-white lg:py-160">
 	<div class="pointer-events-none absolute inset-0 -z-1">
-		<GlyphField
-			interactive={false}
-			viewportCell
-			maxFps={30}
-			dpr={1}
-			background="#181818"
-			phrase="PROJECTS TOOLS AWARDS "
-		/>
+		<GlyphField entrance={false} background="#181818" phrase="PROJECTS TOOLS AWARDS " />
 	</div>
 	<div class="relative mx-auto w-full max-w-[1920px] px-16 lg:px-80">
 		<div class="mb-64 flex flex-col gap-24">
@@ -366,14 +359,7 @@
 
 <section id="experience" class="relative isolate bg-[#181818] py-72 text-white lg:py-160">
 	<div class="pointer-events-none absolute inset-0 -z-1">
-		<GlyphField
-			interactive={false}
-			viewportCell
-			maxFps={30}
-			dpr={1}
-			background="#181818"
-			phrase="EXPERIENCE WORK ROLES "
-		/>
+		<GlyphField entrance={false} background="#181818" phrase="EXPERIENCE WORK ROLES " />
 	</div>
 	<ExperienceSlider />
 </section>
@@ -391,7 +377,7 @@
 				onpointerenter={() => (hintOn = true)}
 				onpointerleave={() => (hintOn = false)}
 			>
-				<GlyphField hand background="#181818" maxFps={30} dpr={1.5}>
+				<GlyphField hand background="#181818">
 					<div
 						aria-hidden="true"
 						class="pointer-events-none absolute top-0 left-0 z-2 translate-x-20 translate-y-20 bg-white p-2 font-mono text-caption-10 whitespace-nowrap text-black uppercase transition-opacity duration-150 select-none {hintOn
@@ -402,7 +388,6 @@
 						Click
 					</div>
 				</GlyphField>
-				<div aria-hidden="true" class="pointer-events-none absolute inset-0 bg-black-deep/30"></div>
 			</div>
 		</div>
 	</div>
@@ -438,10 +423,7 @@
 	<div class="absolute inset-0 -z-1 lg:hidden" bind:this={mobileFieldEl}>
 		<GlyphField
 			hand
-			viewportCell
 			background="#181818"
-			maxFps={30}
-			dpr={2}
 			regionWidthFraction={MOBILE_HAND_W}
 			regionHeightFraction={mobileRegionH}
 			regionXFraction={(1 - MOBILE_HAND_W) / 2}

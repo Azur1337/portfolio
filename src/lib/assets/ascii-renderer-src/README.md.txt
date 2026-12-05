@@ -3,11 +3,11 @@
 [![npm version](https://img.shields.io/npm/v/azur-ascii-renderer)](https://www.npmjs.com/package/azur-ascii-renderer)
 
 A 2D ASCII glyph-field renderer. It prints a phrase as a field of glyphs on a
-canvas, and layers on a few effects: an optional lit region, a flicker, a hover
-void, and a click band. Every effect is a toggle, so the same renderer is a full
-interactive field or a plain static backdrop.
-
-![the field](./docs/field.png)
+canvas, one ink colour over a ground, with per-cell opacity taken from a
+brightness bitmap. On top of that it layers four effects: a per-cell twinkle,
+a stipple hover dissolve, a click ripple, and an entrance wave. Every effect is
+a toggle, so the same renderer is a full interactive field or a plain static
+backdrop.
 
 ## Install
 
@@ -22,8 +22,7 @@ import { createAsciiRenderer } from 'azur-ascii-renderer';
 
 const canvas = document.querySelector('#field');
 const renderer = createAsciiRenderer(canvas, {
-	dark: true,
-	phrase: 'AZUR \u00b7 '
+	phrase: 'AZUR · '
 });
 
 function resize() {
@@ -39,9 +38,8 @@ const start = performance.now();
 })(start);
 ```
 
-That's a plain field of faint text on a dark ground. No lit region, no effects.
-
-![the backdrop](./docs/backdrop.png)
+That's a plain field of faint text on a dark ground. No lit region, no effects
+beyond the entrance wave.
 
 ## The hand asset
 
@@ -52,48 +50,56 @@ region of the field. It's a separate entry, so the core stays general:
 import { createAsciiRenderer } from 'azur-ascii-renderer';
 import { hand } from 'azur-ascii-renderer/hand';
 
-const renderer = createAsciiRenderer(canvas, { dark: true, ...hand });
+const renderer = createAsciiRenderer(canvas, { ...hand });
 ```
 
 Spreading `hand` sets the bitmap, its dimensions, the glyph atlas, and the
 phrase. The hand lights up the right half of the field; the rest stays faint.
 
-Move the pointer over the field and a void erases the glyphs around the cursor.
-Click and a band of highlighted glyphs expands out and off the screen.
+Move the pointer over the field and glyphs dissolve in a stipple disc around
+the cursor. Click and a ripple wavefront expands out, scrambling glyphs and
+flashing them to full opacity as it passes.
 
-![the hover void](./docs/void.png)
+## The model
 
-![the click band](./docs/click.png)
+Each cell draws one glyph from the atlas in `color`, at an opacity of
+`pow(brightness, 0.6)`. Brightness comes from the bitmap inside the lit region
+and from `backgroundBrightness` outside it, so a field without a bitmap is a
+uniform faint texture. Cells only repaint when their glyph or quantized
+opacity changes, which keeps idle frames near free.
+
+The twinkle is a per-cell sine oscillator: a cell whose phase crosses the
+threshold scrambles its glyph at 2.5Hz until the phase falls back. It is gated
+to the lit region, or spread over the whole field with `backgroundTwinkle`.
 
 ## Options
 
-| option                   | default     | what it does                                       |
-| ------------------------ | ----------- | -------------------------------------------------- |
-| `phrase`                 | (required)  | the text that tiles across the field               |
-| `atlas`                  | full ASCII  | the glyph set; must cover every char in the phrase |
-| `bitmap`                 | `null`      | a brightness bitmap (0-255) for a lit region       |
-| `bitmapCols`             | `0`         | the bitmap width in cells                          |
-| `bitmapRows`             | `0`         | the bitmap height in cells                         |
-| `regionWidthFraction`    | `0.5`       | how wide the lit region is                         |
-| `regionHeightFraction`   | `0.9`       | how tall the lit region is                         |
-| `regionXFraction`        | `null`      | where the region's left edge sits (null = right)   |
-| `regionYFraction`        | `null`      | where the region's top edge sits (null = bottom)   |
-| `dark`                   | `false`     | white on a dark ground                             |
-| `ink`                    | mid grey    | the color the lit region's core is printed in      |
-| `font`                   | mono stack  | the font family                                    |
-| `background`             | `#181818`   | the canvas background                              |
-| `cellAspect`             | `0.55`      | the width/height ratio of a glyph cell             |
-| `flickerCount`           | `800`       | how many cells flicker at once (0 disables)        |
-| `flickerIntervalMs`      | `400`       | how often a flickering cell re-rolls               |
-| `flickerDurationMs`      | `3000`      | how long a flicker lasts                           |
-| `voidRadiusFraction`     | `0.24`      | the hover void radius (0 disables)                 |
-| `voidJitter`             | `0.25`      | how far the void's edge wanders                    |
-| `clickDurationMs`        | `1500`      | how long the click band takes to cross the screen  |
-| `clickBandWidthFraction` | `0.25`      | the click band width (0 disables)                  |
-| `clickJitter`            | `0.25`      | how far the band's edge wanders                    |
-| `clickStrength`          | `0.8`       | the peak highlight strength                        |
-| `clickDensity`           | `0.5`       | the fraction of letters that light up              |
-| `clickColor`             | white / ink | the highlight color                                |
+| option                 | default    | what it does                                       |
+| ---------------------- | ---------- | -------------------------------------------------- |
+| `phrase`               | (required) | the text that tiles across the field               |
+| `atlas`                | full ASCII | the glyph set; must cover every char in the phrase |
+| `bitmap`               | `null`     | a brightness bitmap (0-255) for a lit region       |
+| `bitmapCols`           | `0`        | the bitmap width in cells                          |
+| `bitmapRows`           | `0`        | the bitmap height in cells                         |
+| `regionWidthFraction`  | `0.5`      | how wide the lit region is                         |
+| `regionHeightFraction` | `0.9`      | how tall the lit region is                         |
+| `regionXFraction`      | `null`     | where the region's left edge sits (null = right)   |
+| `regionYFraction`      | `null`     | where the region's top edge sits (null = bottom)   |
+| `backgroundColor`      | `#232323`  | the canvas ground                                  |
+| `color`                | `#ffffff`  | the ink glyphs are printed in                      |
+| `backgroundBrightness` | `0.01`     | opacity floor for cells outside the lit region     |
+| `backgroundTwinkle`    | `false`    | spread the twinkle over the whole field            |
+| `entrance`             | `true`     | play the entrance wave from the model centre       |
+| `font`                 | mono stack | the font family                                    |
+| `cellAspect`           | `0.55`     | the width/height ratio of a glyph cell             |
+| `cellHeight`           | derived    | a fixed cell height in CSS px (null = viewport/77) |
+
+## Methods
+
+`resize(w, h, dpr)`, `setCellHeight(h?)`, `setRegion({width?, height?, x?, y?})`,
+`render(timeMs)`, `setPhrase(text)`, `pointer(x, y)`, `pointerClear()`,
+`click(x, y)`, `destroy()`. Pointer and click coordinates are CSS pixels
+relative to the canvas.
 
 ## Demo
 

@@ -1,59 +1,81 @@
-
-import { bandSpread, curveFor, hash01, hexToRgb, noise2, voidErase } from './lookup.js';
-
 export const TARGET_ROWS = 77;
+
+const RIPPLE_DURATION_S = 1.8;
+const RIPPLE_RADIUS_FRACTION = 0.8;
+const RIPPLE_WIDTH_FRACTION = 0.425;
+const MOUSE_RADIUS_FRACTION = 0.175;
+const MOUSE_EASE_RATE = 14;
+const INFLUENCE_EASE_RATE = 6;
+const TWINKLE_OSC_HZ = 0.18;
+const TWINKLE_THRESHOLD = 0.985;
+const TWINKLE_SCRAMBLE_HZ = 2.5;
+const RIPPLE_SCRAMBLE_HZ = 24;
+const ENTRANCE_FADE_S = 0.5;
+const ENTRANCE_DONE_S = 2.35;
+const BACKGROUND_BRIGHTNESS = 0.01;
+const MAX_RIPPLES = 16;
+const DPR_CAP = 2;
+
+function fract(x: number): number {
+	return x - Math.floor(x);
+}
+
+function cellHash(x: number, y: number): number {
+	return fract(Math.sin(x * 127.1 + y * 311.7) * 43758.5453);
+}
+
+function hash1D(x: number): number {
+	return fract(Math.sin(x * 12.9898) * 43758.5453);
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+	const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+	return t * t * (3 - 2 * t);
+}
+
+function pickRandomGlyph(seed: number, numGlyphs: number): number {
+	return 1 + Math.floor(hash1D(seed) * (numGlyphs - 1));
+}
 
 export interface GlyphFieldOptions {
 	atlas: string;
 	phrase: string;
-	dark?: boolean;
-	font?: string;
-	background?: string;
-	ink?: string;
+	backgroundColor?: string;
+	color?: string;
+	backgroundBrightness?: number;
+	backgroundTwinkle?: boolean;
+	entrance?: boolean;
 	bitmap?: number[];
 	bitmapCols?: number;
 	bitmapRows?: number;
 	regionWidthFraction?: number;
 	regionHeightFraction?: number;
+	regionXFraction?: number;
 	regionYFraction?: number;
 	cellAspect?: number;
 	cellHeight?: number;
-	scatter?: number;
-	flickerIntervalMs?: number;
-	flickerDurationMs?: number;
-	flickerCount?: number;
-	voidRadiusFraction?: number;
-	voidJitter?: number;
-	clickDurationMs?: number;
-	clickBandWidthFraction?: number;
-	clickJitter?: number;
-	clickStrength?: number;
-	clickDensity?: number;
-	clickColor?: string;
+	font?: string;
 }
 
-const MAX_WAVES = 8;
-
-function mulberry32(seed: number) {
-	let a = seed >>> 0;
-	return () => {
-		a |= 0;
-		a = (a + 0x6d2b79f5) | 0;
-		let t = Math.imul(a ^ (a >>> 15), 1 | a);
-		t = (t + Math.imul(a ^ (a >>> 7), 61 | t)) ^ t;
-		return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-	};
+interface Ripple {
+	start: number;
+	x: number;
+	y: number;
 }
 
 export class GlyphField {
 	private ctx: CanvasRenderingContext2D;
 	private atlas: string;
+	private atlasChars: string[];
+	private atlasLen: number;
+	private charIndex = new Map<string, number>();
 	private phrase: string;
-	private dark: boolean;
 	private font: string;
-	private background: string;
-	private ink: [number, number, number];
-	private field: [number, number, number];
+	private backgroundColor: string;
+	private color: string;
+	private backgroundBrightness: number;
+	private backgroundTwinkle: boolean;
+	private entrance: boolean;
 
 	private bitmap?: number[];
 	private bitmapCols = 0;
@@ -66,106 +88,71 @@ export class GlyphField {
 	private cols = 0;
 	private rows = 0;
 
-	private flickerInterval: number;
-	private flickerDuration: number;
-	private flickerCount: number;
-
-	private voidRadiusFraction: number;
-	private voidJitter: number;
-	private pointerX = 0;
-	private pointerY = 0;
-	private pointerActive = false;
-	private voidStrength = 0;
-	private lastTime = 0;
-
-	private waves: {
-		x: number;
-		y: number;
-		start: number;
-		maxR: number;
-		r: number;
-		envelope: number;
-	}[] = [];
-	private clickDurationMs: number;
-	private clickBandWidthFraction: number;
-	private clickJitter: number;
-	private clickStrength: number;
-	private clickDensity: number;
-	private clickColor: [number, number, number];
-	private clickColorExplicit: boolean;
-
-	private bg: [number, number, number];
-	private viewW = 0;
-	private viewH = 0;
-	private viewportH = 0;
-	private get clickRefH(): number {
-		return this.viewportH > 0 ? Math.min(this.viewportH, this.viewH) : this.viewH;
-	}
-
-	private cellW = 0;
-	private cellH = 0;
-	private fontSize = 0;
 	private cellAspect: number;
 	private cellHeight?: number;
-	private scatter: number;
 	private dpr = 1;
+
+	private viewW = 0;
+	private viewH = 0;
 
 	private regionCol0 = 0;
 	private regionRow0 = 0;
 	private regionCols = 0;
 	private regionRows = 0;
 
-	private regionKey: Int32Array = new Int32Array(0);
-
-	private visible: Int16Array = new Int16Array(0);
-
-	private flickerStep: Int32Array = new Int32Array(0);
-	private flickerIdx: Int32Array = new Int32Array(0);
-	private flickerActive = 0;
+	private base: Int16Array = new Int16Array(0);
+	private threshold: Float64Array = new Float64Array(0);
+	private inModel: Uint8Array = new Uint8Array(0);
+	private baseOpacity: Float64Array = new Float64Array(0);
 
 	private prevGlyph: Int16Array = new Int16Array(0);
-	private prevKey: Int32Array = new Int32Array(0);
+	private prevAlpha: Uint8Array = new Uint8Array(0);
 	private needsFullRedraw = true;
 
 	private atlasCanvas: HTMLCanvasElement | null = null;
 	private atlasCtx: CanvasRenderingContext2D | null = null;
 
-	private col: [number, number, number] = [0, 0, 0];
+	private cellW = 0;
+	private cellH = 0;
 
-	private wasAnimating = false;
+	private ripples: Ripple[] = [];
+	private influence = 0;
+	private influenceTarget = 0;
+	private mouseX = -999;
+	private mouseY = -999;
+	private targetX = -999;
+	private targetY = -999;
+	private time = 0;
+	private lastTime = 0;
 
-	private waveBoxes: {
-		x: number;
-		y: number;
-		r: number;
-		outer2: number;
-		inner2: number;
-		minC: number;
-		maxC: number;
-		minR: number;
-		maxR: number;
-		envelope: number;
-	}[] = [];
-
-	private rng: () => number;
+	private entranceStart = -1e9;
+	private entranceLaunched = false;
+	private hoverTick = 0;
+	private entranceX = 0;
+	private entranceY = 0;
+	private lastCellHeight?: number;
+	private fontSize = 0;
 
 	constructor(canvas: HTMLCanvasElement, options: GlyphFieldOptions) {
 		const ctx = canvas.getContext('2d');
 		if (!ctx) throw new Error('ascii-renderer: no 2d context');
 		this.ctx = ctx;
 		this.atlas = options.atlas;
+		this.atlasChars = this.atlas.split('');
+		this.atlasLen = this.atlas.length;
+		for (let i = 0; i < this.atlasLen; i++) {
+			const ch = this.atlasChars[i];
+			if (!this.charIndex.has(ch)) this.charIndex.set(ch, i);
+		}
 		this.phrase = options.phrase;
-		this.dark = options.dark ?? false;
 		this.font =
 			options.font ??
 			'GeistMono, ui-monospace, SFMono-Regular, Roboto Mono, Menlo, Monaco, Liberation Mono, DejaVu Sans Mono, Courier New, monospace';
-		this.background = options.background ?? (this.dark ? '#181818' : '#f1eee7');
-		const inkHex = options.ink ?? (this.dark ? '#9e9e9e' : '#232323');
-		this.ink = hexToRgb(inkHex);
-		this.field = hexToRgb(this.dark ? '#1f1f1f' : '#e5e2d8');
-		this.cellAspect = options.cellAspect ?? 0.55;
-		this.cellHeight = options.cellHeight;
-		this.scatter = options.scatter ?? 0;
+		this.backgroundColor = options.backgroundColor ?? '#232323';
+		this.color = options.color ?? '#ffffff';
+		this.backgroundBrightness = options.backgroundBrightness ?? BACKGROUND_BRIGHTNESS;
+		this.backgroundTwinkle = options.backgroundTwinkle ?? false;
+		this.entrance = options.entrance ?? true;
 		this.bitmap = options.bitmap;
 		this.bitmapCols = options.bitmapCols ?? 0;
 		this.bitmapRows = options.bitmapRows ?? 0;
@@ -173,91 +160,38 @@ export class GlyphField {
 		this.regionHeightFraction = options.regionHeightFraction ?? 0.9;
 		this.regionXFraction = options.regionXFraction;
 		this.regionYFraction = options.regionYFraction;
-		this.flickerInterval = options.flickerIntervalMs ?? 400;
-		this.flickerDuration = options.flickerDurationMs ?? 3000;
-		this.flickerCount = options.flickerCount ?? 800;
-		this.voidRadiusFraction = options.voidRadiusFraction ?? 0.24;
-		this.voidJitter = options.voidJitter ?? 0.25;
-		this.clickDurationMs = options.clickDurationMs ?? 1500;
-		this.clickBandWidthFraction = options.clickBandWidthFraction ?? 0.25;
-		this.clickJitter = options.clickJitter ?? 0.25;
-		this.clickStrength = options.clickStrength ?? 0.8;
-		this.clickDensity = options.clickDensity ?? 0.5;
-		this.clickColorExplicit = options.clickColor != null;
-		this.clickColor = hexToRgb(options.clickColor ?? inkHex);
-		this.bg = hexToRgb(this.background);
-		this.brightness = undefined;
-		this.rng = mulberry32(0x187);
+		this.cellAspect = options.cellAspect ?? 0.55;
+		this.cellHeight = options.cellHeight;
 	}
 
 	pointer(x: number, y: number) {
-		this.pointerX = x;
-		this.pointerY = y;
-		this.pointerActive = true;
+		if (this.cellW <= 0 || this.cellH <= 0) return;
+		this.targetX = x / this.cellW;
+		this.targetY = y / this.cellH;
+		if (this.influence < 0.001) {
+			this.mouseX = this.targetX;
+			this.mouseY = this.targetY;
+		}
+		this.influenceTarget = 1;
 	}
 
 	pointerClear() {
-		this.pointerActive = false;
+		this.influenceTarget = 0;
 	}
 
 	click(x: number, y: number) {
-		if (this.viewW <= 0 || this.viewH <= 0) return;
-		const refH = this.clickRefH;
-		const corner =
-			refH >= this.viewH
-				? Math.max(
-						Math.hypot(x, y),
-						Math.hypot(this.viewW - x, y),
-						Math.hypot(x, this.viewH - y),
-						Math.hypot(this.viewW - x, this.viewH - y)
-					)
-				: Math.hypot(Math.max(x, this.viewW - x), refH);
-		const sigma = (refH * this.clickBandWidthFraction) / 2;
-		const denom = 1 - this.clickJitter;
-		const maxR = denom > 0 ? (corner + 3 * sigma) / denom : corner + 3 * sigma;
-		this.waves.push({ x, y, start: this.lastTime, maxR, r: 0, envelope: 0 });
-		if (this.waves.length > MAX_WAVES) this.waves.shift();
+		if (this.viewW <= 0 || this.viewH <= 0 || this.cellW <= 0) return;
+		this.ripples.push({
+			start: this.time,
+			x: x / this.cellW,
+			y: y / this.cellH
+		});
+		if (this.ripples.length > MAX_RIPPLES) this.ripples.shift();
 	}
 
 	setPhrase(phrase: string) {
 		this.phrase = phrase;
 		if (this.cols > 0 && this.rows > 0) this.rebuildGrid();
-	}
-
-	setDark(dark: boolean, ink?: string) {
-		this.dark = dark;
-		this.background = dark ? '#181818' : '#f1eee7';
-		this.bg = hexToRgb(this.background);
-		this.ink = hexToRgb(ink ?? (dark ? '#9e9e9e' : '#232323'));
-		this.field = hexToRgb(dark ? '#1f1f1f' : '#e5e2d8');
-		if (!this.clickColorExplicit) this.clickColor = this.ink;
-		this.computeRegionKeys();
-		if (this.cols > 0 && this.rows > 0) this.bakeAtlas();
-		this.needsFullRedraw = true;
-	}
-
-	resize(width: number, height: number, dpr: number) {
-		const canvas = this.ctx.canvas;
-		canvas.width = Math.round(width * dpr);
-		canvas.height = Math.round(height * dpr);
-		this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		this.viewW = width;
-		this.viewH = height;
-		this.dpr = dpr;
-
-		const cellH = this.cellHeight ?? Math.max(8, height / TARGET_ROWS);
-		const cellW = cellH * this.cellAspect;
-		this.rows = Math.max(8, Math.round(height / cellH));
-		this.cols = Math.max(16, Math.round(width / cellW));
-		this.cellW = width / this.cols;
-		this.cellH = height / this.rows;
-		const base = this.cellH;
-		this.ctx.font = `${base}px ${this.font}`;
-		const w = this.ctx.measureText('M').width || 0.6 * base;
-		this.fontSize = (this.cellW / w) * base;
-
-		this.rebuildGrid();
-		this.bakeAtlas();
 	}
 
 	setCellHeight(h?: number) {
@@ -273,8 +207,43 @@ export class GlyphField {
 		if (this.cols > 0) this.rebuildGrid();
 	}
 
-	setViewportHeight(height: number) {
-		this.viewportH = height;
+	resize(width: number, height: number, dpr: number) {
+		if (
+			width === this.viewW &&
+			height === this.viewH &&
+			dpr === this.dpr &&
+			this.cellHeight === this.lastCellHeight
+		)
+			return;
+		this.lastCellHeight = this.cellHeight;
+		const canvas = this.ctx.canvas;
+		this.dpr = Math.min(dpr, DPR_CAP);
+		canvas.width = Math.round(width * this.dpr);
+		canvas.height = Math.round(height * this.dpr);
+		this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+		this.viewW = width;
+		this.viewH = height;
+
+		const target = this.cellHeight;
+		if (target !== undefined) {
+			this.rows = Math.max(8, Math.round(height / target));
+			this.cellH = height / this.rows;
+			this.cols = Math.max(16, Math.round(width / (target * this.cellAspect)));
+		} else {
+			const cellH = Math.max(8, height / TARGET_ROWS);
+			this.rows = Math.max(8, Math.round(height / cellH));
+			this.cellH = height / this.rows;
+			this.cols = Math.max(16, Math.round(width / (cellH * this.cellAspect)));
+		}
+		this.cellW = width / this.cols;
+
+		const base = this.cellH;
+		this.ctx.font = `${base}px ${this.font}`;
+		const w = this.ctx.measureText('M').width || 0.6 * base;
+		this.fontSize = (this.cellW / w) * base;
+
+		this.rebuildGrid();
+		this.bakeAtlas();
 	}
 
 	private bakeAtlas() {
@@ -292,7 +261,7 @@ export class GlyphField {
 		this.atlasCanvas.width = w;
 		this.atlasCanvas.height = h;
 		ac.setTransform(dpr, 0, 0, dpr, 0, 0);
-		ac.fillStyle = this.dark ? '#fff' : '#000';
+		ac.fillStyle = this.color;
 		ac.textAlign = 'center';
 		ac.textBaseline = 'middle';
 		ac.font = `${fontSize}px ${font}`;
@@ -303,97 +272,70 @@ export class GlyphField {
 		}
 	}
 
-	private alphaFor(col: [number, number, number]): number {
-		const bg = this.bg;
-		let a: number;
-		if (this.dark) {
-			const d0 = 255 - bg[0];
-			const d1 = 255 - bg[1];
-			const d2 = 255 - bg[2];
-			a =
-				(d0 > 0 ? (col[0] - bg[0]) / d0 : 0) +
-				(d1 > 0 ? (col[1] - bg[1]) / d1 : 0) +
-				(d2 > 0 ? (col[2] - bg[2]) / d2 : 0);
-		} else {
-			const d0 = bg[0];
-			const d1 = bg[1];
-			const d2 = bg[2];
-			a =
-				(d0 > 0 ? (bg[0] - col[0]) / d0 : 1) +
-				(d1 > 0 ? (bg[1] - col[1]) / d1 : 1) +
-				(d2 > 0 ? (bg[2] - col[2]) / d2 : 1);
-		}
-		a /= 3;
-		return a < 0 ? 0 : a > 1 ? 1 : a;
-	}
-
 	private rebuildGrid() {
 		const { cols, rows } = this;
 		const cells = cols * rows;
 		this.base = new Int16Array(cells);
-		this.flickerStart = new Float64Array(cells).fill(-1);
-		this.visible = new Int16Array(cells);
-		this.flickerStep = new Int32Array(cells);
-		this.flickerIdx = new Int32Array(cells);
-		this.flickerActive = 0;
+		this.threshold = new Float64Array(cells);
+		this.inModel = new Uint8Array(cells);
+		this.baseOpacity = new Float64Array(cells);
 		this.prevGlyph = new Int16Array(cells).fill(-1);
-		this.prevKey = new Int32Array(cells).fill(-1);
+		this.prevAlpha = new Uint8Array(cells);
 		this.needsFullRedraw = true;
 
 		const phrase = this.phrase;
-		const scatter = this.scatter;
+		const charIndex = this.charIndex;
+		const atlasLen = this.atlasLen;
 		for (let r = 0; r < rows; r++) {
-			const offset = Math.floor(hash01(r * 0x9e3779b9) * phrase.length);
+			const offset = Math.floor(hash1D(r + 0.5) * phrase.length);
 			for (let c = 0; c < cols; c++) {
 				const idx = r * cols + c;
 				const ch = phrase[(offset + c) % phrase.length];
-				let gi = this.atlas.indexOf(ch);
-				if (scatter > 0 && hash01(idx * 0x85ebca6b) < scatter) {
-					gi = Math.floor(hash01(idx * 0xc2b2ae35) * this.atlas.length);
-				}
-				this.base[idx] = gi;
+				this.base[idx] = charIndex.get(ch) ?? -1;
+				this.threshold[idx] = cellHash(c, r);
 			}
 		}
 
-		this.brightness = undefined;
-		if (this.bitmap && this.bitmapCols > 0 && this.bitmapRows > 0) {
-			const regionCols = Math.max(8, Math.round(cols * this.regionWidthFraction));
-			const regionRows = Math.max(4, Math.round(rows * this.regionHeightFraction));
-			this.regionCols = regionCols;
-			this.regionRows = regionRows;
-			this.regionCol0 =
-				this.regionXFraction !== undefined
-					? Math.min(cols - regionCols, Math.max(0, Math.round(cols * this.regionXFraction)))
-					: cols - regionCols;
-			this.regionRow0 =
-				this.regionYFraction !== undefined
-					? Math.min(rows - regionRows, Math.max(0, Math.round(rows * this.regionYFraction)))
-					: rows - regionRows;
-			this.brightness = this.sampleBitmap(regionCols, regionRows);
+		const regionCols = Math.max(8, Math.round(cols * this.regionWidthFraction));
+		const regionRows = Math.max(4, Math.round(rows * this.regionHeightFraction));
+		this.regionCols = regionCols;
+		this.regionRows = regionRows;
+		this.regionCol0 =
+			this.regionXFraction !== undefined
+				? Math.min(cols - regionCols, Math.max(0, Math.round(cols * this.regionXFraction)))
+				: cols - regionCols;
+		this.regionRow0 =
+			this.regionYFraction !== undefined
+				? Math.min(rows - regionRows, Math.max(0, Math.round(rows * this.regionYFraction)))
+				: rows - regionRows;
+
+		const brightness = this.sampleBitmap(regionCols, regionRows);
+		const bg = this.backgroundBrightness;
+		for (let r = 0; r < rows; r++) {
+			for (let c = 0; c < cols; c++) {
+				const idx = r * cols + c;
+				const inRegion =
+					c >= this.regionCol0 &&
+					c < this.regionCol0 + regionCols &&
+					r >= this.regionRow0 &&
+					r < this.regionRow0 + regionRows;
+				let b = bg;
+				if (inRegion && brightness) {
+					const v = brightness[(r - this.regionRow0) * regionCols + (c - this.regionCol0)];
+					if (v > b) b = v;
+					this.inModel[idx] = 1;
+				}
+				this.baseOpacity[idx] = Math.pow(b, 0.6);
+			}
 		}
-		this.computeRegionKeys();
+
+		this.entranceX = this.bitmap ? this.regionCol0 + regionCols / 2 : cols / 2;
+		this.entranceY = this.bitmap ? this.regionRow0 + regionRows / 2 : rows / 2;
 	}
 
-	private computeRegionKeys() {
-		const { regionCols, regionRows, brightness, field, ink } = this;
-		if (!brightness) {
-			this.regionKey = new Int32Array(0);
-			return;
-		}
-		const keys = new Int32Array(regionCols * regionRows);
-		for (let i = 0; i < keys.length; i++) {
-			const t = curveFor(brightness[i] / 255);
-			const r = Math.round(field[0] + (ink[0] - field[0]) * t);
-			const g = Math.round(field[1] + (ink[1] - field[1]) * t);
-			const b = Math.round(field[2] + (ink[2] - field[2]) * t);
-			keys[i] = (r << 16) | (g << 8) | b;
-		}
-		this.regionKey = keys;
-	}
-
-	private sampleBitmap(regionCols: number, regionRows: number): number[] {
+	private sampleBitmap(regionCols: number, regionRows: number): number[] | null {
 		const { bitmap, bitmapCols, bitmapRows } = this;
-		if (!bitmap) return new Array<number>(regionCols * regionRows).fill(0);
+		if (!bitmap || bitmapCols <= 0 || bitmapRows <= 0) return null;
 		const out = new Array<number>(regionCols * regionRows);
 		for (let r = 0; r < regionRows; r++) {
 			const y0 = Math.floor((r / regionRows) * bitmapRows);
@@ -409,291 +351,169 @@ export class GlyphField {
 						n++;
 					}
 				}
-				out[r * regionCols + c] = n ? sum / n : 0;
+				out[r * regionCols + c] = n ? sum / n / 255 : 0;
 			}
 		}
 		return out;
 	}
 
-	private updateFlicker(time: number): boolean {
-		const { base, flickerStart, flickerStep, flickerIdx, visible, cols, rows } = this;
-		const cells = cols * rows;
-		if (cells === 0) return false;
-		let changed = false;
-
-		let w = 0;
-		for (let n = 0; n < this.flickerActive; n++) {
-			const i = flickerIdx[n];
-			const start = flickerStart[i];
-			if (start < 0 || time - start >= this.flickerDuration) {
-				flickerStart[i] = -1;
-				if (visible[i] !== base[i]) {
-					visible[i] = base[i];
-					changed = true;
-				}
-				continue;
-			}
-			const step = Math.floor((time - start) / this.flickerInterval);
-			if (step !== flickerStep[i]) {
-				flickerStep[i] = step;
-				const h = mulberry32((i * 2654435761 + step * 40503) >>> 0);
-				const gi = Math.floor(h() * this.atlas.length);
-				if (visible[i] !== gi) {
-					visible[i] = gi;
-					changed = true;
-				}
-			}
-			flickerIdx[w++] = i;
-		}
-
-		const target = Math.min(this.flickerCount, Math.round(cells * 0.05));
-		const rng = this.rng;
-		let guard = 0;
-		while (w < target && guard++ < this.flickerCount * 4) {
-			const i = Math.floor(rng() * cells);
-			if (flickerStart[i] < 0) {
-				flickerStart[i] = time;
-				flickerStep[i] = 0;
-				const h = mulberry32((i * 2654435761) >>> 0);
-				const gi = Math.floor(h() * this.atlas.length);
-				if (visible[i] !== gi) {
-					visible[i] = gi;
-					changed = true;
-				}
-				flickerIdx[w++] = i;
-			}
-		}
-		this.flickerActive = w;
-		return changed;
-	}
-
-	render(time = 0) {
+	render(timeMs = 0) {
 		const ctx = this.ctx;
 		const { cols, rows, cellW, cellH } = this;
 		if (cols <= 0 || rows <= 0) return;
 		ctx.imageSmoothingEnabled = false;
 
-		const flickerChanged = this.updateFlicker(time);
-
-		const dt = Math.min(100, Math.max(0, time - this.lastTime));
+		const time = timeMs / 1000;
+		const dt = Math.min(0.05, Math.max(0, time - this.lastTime));
 		this.lastTime = time;
-		const target = this.pointerActive ? 1 : 0;
-		this.voidStrength += (target - this.voidStrength) * (1 - Math.exp(-dt / 120));
-		if (target === 0 && this.voidStrength < 0.001) this.voidStrength = 0;
+		this.time = time;
 
-		const voidBase = Math.min(this.viewH * this.voidRadiusFraction, this.viewW * 0.15);
-		const voidOn = this.voidStrength > 0.001 && voidBase > 0;
-		const voidR = voidBase * (1 + this.voidJitter);
-		const vMinC = voidOn ? Math.max(0, Math.floor((this.pointerX - voidR) / cellW)) : 1;
-		const vMaxC = voidOn ? Math.min(cols, Math.ceil((this.pointerX + voidR) / cellW)) : 0;
-		const vMinR = voidOn ? Math.max(0, Math.floor((this.pointerY - voidR) / cellH)) : 1;
-		const vMaxR = voidOn ? Math.min(rows, Math.ceil((this.pointerY + voidR) / cellH)) : 0;
-
-		const waveSigma = (this.clickRefH * this.clickBandWidthFraction) / 2;
-		const waves = this.waves;
-		const duration = this.clickDurationMs;
-		for (let i = waves.length - 1; i >= 0; i--) {
-			const wv = waves[i];
-			const t = time - wv.start;
-			const speed = wv.maxR / duration;
-			wv.r = Math.min(wv.maxR, t * speed);
-			if (t < duration) wv.envelope = 1;
-			else if (t < duration + 1000) wv.envelope = (duration + 1000 - t) / 1000;
-			else wv.envelope = 0;
-			if (wv.envelope <= 0) waves.splice(i, 1);
-		}
-		const waveOn = waveSigma > 0 && this.clickStrength > 0 && waves.length > 0;
-
-		let wMinC = cols;
-		let wMaxC = 0;
-		let wMinR = rows;
-		let wMaxR = 0;
-		if (waveOn) {
-			for (let w = 0; w < waves.length; w++) {
-				const wv = waves[w];
-				const outer = wv.r * (1 + this.clickJitter) + waveSigma * 3;
-				const inner = Math.max(0, wv.r * (1 - this.clickJitter) - waveSigma * 3);
-				let wb = this.waveBoxes[w];
-				if (!wb) {
-					wb = this.waveBoxes[w] = {
-						x: 0,
-						y: 0,
-						r: 0,
-						outer2: 0,
-						inner2: 0,
-						minC: 0,
-						maxC: 0,
-						minR: 0,
-						maxR: 0,
-						envelope: 0
-					};
-				}
-				wb.x = wv.x;
-				wb.y = wv.y;
-				wb.r = wv.r;
-				wb.outer2 = outer * outer;
-				wb.inner2 = inner * inner;
-				wb.envelope = wv.envelope;
-				wb.minC = Math.max(0, Math.floor((wv.x - outer) / cellW));
-				wb.maxC = Math.min(cols, Math.ceil((wv.x + outer) / cellW));
-				wb.minR = Math.max(0, Math.floor((wv.y - outer) / cellH));
-				wb.maxR = Math.min(rows, Math.ceil((wv.y + outer) / cellH));
-				if (wb.minC < wMinC) wMinC = wb.minC;
-				if (wb.maxC > wMaxC) wMaxC = wb.maxC;
-				if (wb.minR < wMinR) wMinR = wb.minR;
-				if (wb.maxR > wMaxR) wMaxR = wb.maxR;
-			}
+		// hover state updates at half rate: the dissolve disc is the most
+		// expensive region to repaint and the ease is slow enough to survive it
+		this.hoverTick++;
+		if (this.hoverTick % 2 === 0) {
+			this.influence +=
+				(this.influenceTarget - this.influence) * (1 - Math.exp(-INFLUENCE_EASE_RATE * dt));
+			this.mouseX += (this.targetX - this.mouseX) * (1 - Math.exp(-MOUSE_EASE_RATE * dt));
+			this.mouseY += (this.targetY - this.mouseY) * (1 - Math.exp(-MOUSE_EASE_RATE * dt));
+			if (this.influenceTarget === 0 && this.influence < 0.001) this.influence = 0;
 		}
 
-		const {
-			visible,
-			brightness,
-			regionCol0,
-			regionRow0,
-			regionCols,
-			regionRows,
-			regionKey
-		} = this;
+		this.ripples = this.ripples.filter((rp) => time - rp.start < RIPPLE_DURATION_S);
+
+		if (this.entranceStart > -1e8 && this.entranceStart < 1e8) {
+			if (time - this.entranceStart > ENTRANCE_DONE_S) this.entranceStart = -1e9;
+		}
+		if (this.entrance && !this.entranceLaunched) {
+			this.entranceLaunched = true;
+			this.entranceStart = time;
+			this.ripples.push({ start: time, x: this.entranceX, y: this.entranceY });
+		}
+
 		const atlas = this.atlasCanvas;
 		if (!atlas) return;
-		const dpr = this.dpr;
-		const col = this.col;
-		const prevGlyph = this.prevGlyph;
-		const prevKey = this.prevKey;
-		const animating = voidOn || waveOn;
-		if (!this.needsFullRedraw && !flickerChanged && !animating && !this.wasAnimating) return;
-		this.wasAnimating = animating;
-
-		const field = this.field;
-		const fieldKey =
-			(Math.round(field[0]) << 16) | (Math.round(field[1]) << 8) | Math.round(field[2]);
-		const click = this.clickColor;
-		const clickKey =
-			(Math.round(click[0]) << 16) | (Math.round(click[1]) << 8) | Math.round(click[2]);
-		const regionCol1 = regionCol0 + regionCols;
-		const regionRow1 = regionRow0 + regionRows;
 
 		const fullRedraw = this.needsFullRedraw;
-		if (fullRedraw) {
-			ctx.fillStyle = this.background;
-			ctx.fillRect(0, 0, cols * cellW, rows * cellH);
-		}
-		let lastKey = -1;
+		ctx.fillStyle = this.backgroundColor;
+		if (fullRedraw) ctx.fillRect(0, 0, cols * cellW, rows * cellH);
+
+		const mouseRadius = MOUSE_RADIUS_FRACTION * cols;
+		const rippleMaxRadius = RIPPLE_RADIUS_FRACTION * cols;
+		const rippleWidth = RIPPLE_WIDTH_FRACTION * cols;
+		const aspect = this.cellAspect;
+		const influence = this.influence;
+		const mouseX = this.mouseX;
+		const mouseY = this.mouseY;
+		const twinkleGate = this.backgroundTwinkle;
+		const twinkleFrame = Math.floor(time * TWINKLE_SCRAMBLE_HZ);
+		const rippleFrame = Math.floor(time * RIPPLE_SCRAMBLE_HZ);
+		const atlasLen = this.atlasLen;
+		const ripples = this.ripples;
+		const entranceActive = this.entranceStart > -1e8 && this.entranceStart < 1e8;
+		const entranceStart = this.entranceStart;
+		const entranceX = this.entranceX;
+		const entranceY = this.entranceY;
+
+		const base = this.base;
+		const threshold = this.threshold;
+		const inModel = this.inModel;
+		const baseOpacity = this.baseOpacity;
+		const prevGlyph = this.prevGlyph;
+		const prevAlpha = this.prevAlpha;
 
 		for (let r = 0; r < rows; r++) {
-			const y = (r + 0.5) * cellH;
+			const rowBase = r * cols;
 			for (let c = 0; c < cols; c++) {
-				const idx = r * cols + c;
-				const gi = visible[idx];
-				let glyph = gi >= 0 ? this.atlas[gi] : '';
-				if (gi < 0 || !glyph) {
-					if (fullRedraw) {
-						prevGlyph[idx] = -1;
-						prevKey[idx] = -1;
-					} else if (prevGlyph[idx] >= 0) {
+				const idx = rowBase + c;
+				const t = threshold[idx];
+
+				let char = base[idx];
+				if (inModel[idx] || twinkleGate) {
+					const osc = Math.sin(time * TWINKLE_OSC_HZ + t * 6.2831853) * 0.5 + 0.5;
+					if (osc > TWINKLE_THRESHOLD) {
+						char = pickRandomGlyph(t * 17.13 + twinkleFrame * 1.7, atlasLen);
+					}
+				}
+
+				let opacity = baseOpacity[idx];
+
+				if (influence > 0.001) {
+					const dx = c - mouseX;
+					const dy = (r - mouseY) / aspect;
+					const dist = Math.sqrt(dx * dx + dy * dy);
+					const hoverInf = (1 - smoothstep(0, mouseRadius, dist)) * influence;
+					opacity *= 1 - hoverInf;
+					if (hoverInf > 0.001 && t < hoverInf * 2.5) opacity = 0;
+				}
+
+				let rippleInf = 0;
+				for (let i = 0; i < ripples.length; i++) {
+					const rp = ripples[i];
+					const elapsed = time - rp.start;
+					if (elapsed < 0) continue;
+					const rt = elapsed / RIPPLE_DURATION_S;
+					const waveRadius = smoothstep(0, 1, rt) * rippleMaxRadius;
+					const dx = c - rp.x;
+					const dy = (r - rp.y) / aspect;
+					const dist = Math.sqrt(dx * dx + dy * dy);
+					const bell = 1 - smoothstep(0, rippleWidth * 0.5, Math.abs(dist - waveRadius));
+					const lifeFade = smoothstep(0, 0.22, rt) * (1 - smoothstep(0.78, 1, rt));
+					const inf = bell * lifeFade;
+					if (inf > rippleInf) rippleInf = inf;
+				}
+				if (rippleInf > 0.001 && t < rippleInf * 0.5) {
+					char = pickRandomGlyph(t * 7.13 + rippleFrame, atlasLen);
+					opacity = 1;
+				}
+
+				if (entranceActive) {
+					const dx = c - entranceX;
+					const dy = (r - entranceY) / aspect;
+					const arrivalDist = Math.sqrt(dx * dx + dy * dy);
+					const arrivalFrac = Math.min(
+						1,
+						Math.max(0, (arrivalDist - rippleWidth * 0.5) / rippleMaxRadius)
+					);
+					const inv = Math.min(1, Math.max(-1, 1 - 2 * arrivalFrac));
+					const arrival = (0.5 - Math.sin(Math.asin(inv) / 3)) * RIPPLE_DURATION_S;
+					const alpha = Math.min(
+						1,
+						Math.max(0, (time - entranceStart - arrival) / ENTRANCE_FADE_S)
+					);
+					opacity *= Math.round(alpha * 8) / 8;
+				}
+
+				const alpha = Math.round(opacity * 255);
+				if (alpha <= 0) {
+					if (prevGlyph[idx] >= 0 || prevAlpha[idx] > 0) {
 						ctx.globalAlpha = 1;
-						ctx.fillStyle = this.background;
+						ctx.fillStyle = this.backgroundColor;
 						ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
 						prevGlyph[idx] = -1;
-						prevKey[idx] = -1;
+						prevAlpha[idx] = 0;
 					}
 					continue;
 				}
+				if (!fullRedraw && char === prevGlyph[idx] && alpha === prevAlpha[idx]) continue;
 
-				let key: number;
-				if (
-					brightness &&
-					c >= regionCol0 &&
-					c < regionCol1 &&
-					r >= regionRow0 &&
-					r < regionRow1
-				) {
-					key = regionKey[(r - regionRow0) * regionCols + (c - regionCol0)];
-				} else {
-					key = fieldKey;
-				}
-
-				if (voidOn && c >= vMinC && c < vMaxC && r >= vMinR && r < vMaxR) {
-					const dx = (c + 0.5) * cellW - this.pointerX;
-					const dy = (r + 0.5) * cellH - this.pointerY;
-					const n = noise2(c * 0.25, r * 0.25);
-					const e = voidErase(Math.hypot(dx, dy), voidBase, n, this.voidJitter) * this.voidStrength;
-					if (e > 0) {
-						const r0 = (key >> 16) & 255;
-						const g0 = (key >> 8) & 255;
-						const b0 = key & 255;
-						key =
-							(Math.round(r0 + (this.bg[0] - r0) * e) << 16) |
-							(Math.round(g0 + (this.bg[1] - g0) * e) << 8) |
-							Math.round(b0 + (this.bg[2] - b0) * e);
-					}
-				}
-
-				if (waveOn && c >= wMinC && c < wMaxC && r >= wMinR && r < wMaxR) {
-					const x = (c + 0.5) * cellW;
-					let bandS = 0;
-					for (let w = 0; w < waves.length; w++) {
-						const wb = this.waveBoxes[w];
-						if (c < wb.minC || c >= wb.maxC || r < wb.minR || r >= wb.maxR) continue;
-						const dx = x - wb.x;
-						const dy = y - wb.y;
-						const d2 = dx * dx + dy * dy;
-						if (d2 > wb.outer2 || d2 < wb.inner2) continue;
-						const s =
-							bandSpread(
-								Math.sqrt(d2),
-								wb.r,
-								waveSigma,
-								noise2(c * 0.25, r * 0.25),
-								this.clickJitter,
-								this.clickStrength
-							) * wb.envelope;
-						if (s > bandS) bandS = s;
-					}
-					if (bandS > 0.5 && hash01(idx * 0x9e3779b9) < this.clickDensity) {
-						const phase = Math.floor(hash01(idx * 0x85ebca6b) * 60);
-						const step = Math.floor((time + phase) / 60);
-						const g = hash01((idx * 31 + step * 1000003) >>> 0);
-						glyph = this.atlas[Math.floor(g * this.atlas.length)];
-
-						key = clickKey;
-					}
-				}
-
-				if (!fullRedraw && gi === prevGlyph[idx] && key === prevKey[idx]) {
-					continue;
-				}
-				if (fullRedraw) {
-					if (key !== lastKey) {
-						col[0] = (key >> 16) & 255;
-						col[1] = (key >> 8) & 255;
-						col[2] = key & 255;
-						ctx.globalAlpha = this.alphaFor(col);
-						lastKey = key;
-					}
-				} else {
+				if (prevGlyph[idx] >= 0 || prevAlpha[idx] > 0) {
 					ctx.globalAlpha = 1;
-					ctx.fillStyle = this.background;
 					ctx.fillRect(c * cellW, r * cellH, cellW, cellH);
-					col[0] = (key >> 16) & 255;
-					col[1] = (key >> 8) & 255;
-					col[2] = key & 255;
-					ctx.globalAlpha = this.alphaFor(col);
 				}
-
+				ctx.globalAlpha = alpha / 255;
 				ctx.drawImage(
 					atlas,
-					gi * cellW * dpr,
+					char * cellW * this.dpr,
 					0,
-					cellW * dpr,
-					cellH * dpr,
+					cellW * this.dpr,
+					cellH * this.dpr,
 					c * cellW,
 					r * cellH,
 					cellW,
 					cellH
 				);
-				prevGlyph[idx] = gi;
-				prevKey[idx] = key;
+				prevGlyph[idx] = char;
+				prevAlpha[idx] = alpha;
 			}
 		}
 

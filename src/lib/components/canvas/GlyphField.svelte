@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount, type Snippet } from 'svelte';
-	import type { AsciiRenderer, AsciiRendererOptions } from 'azur-ascii-renderer';
+	import { TARGET_ROWS, type AsciiRenderer, type AsciiRendererOptions } from 'azur-ascii-renderer';
 
 	type HandModule = typeof import('azur-ascii-renderer/hand');
 
@@ -9,11 +9,9 @@
 	interface Props {
 		phrase?: string;
 
-		dark?: boolean;
-
-		ink?: string;
-
 		background?: string;
+
+		color?: string;
 
 		interactive?: boolean;
 
@@ -27,17 +25,11 @@
 
 		regionYFraction?: number;
 
-		flicker?: boolean;
+		twinkle?: boolean;
 
-		viewportCell?: boolean;
+		entrance?: boolean;
 
 		cellScale?: number;
-
-		scatter?: number;
-
-		maxFps?: number;
-
-		dpr?: number;
 
 		class?: string;
 
@@ -46,52 +38,37 @@
 
 	let {
 		phrase,
-		dark = true,
-		ink,
-		background = '#000',
+		background = '#181818',
+		color = '#9e9e9e',
 		interactive = true,
 		hand: withHand = false,
 		regionWidthFraction,
 		regionHeightFraction,
 		regionXFraction,
 		regionYFraction,
-		flicker = true,
-		viewportCell = false,
+		twinkle,
+		entrance = true,
 		cellScale = 1,
-		scatter = 0,
-		maxFps = 0,
-		dpr,
 		class: className = '',
 		children
 	}: Props = $props();
 
-	const staticField = $derived(!flicker && !interactive);
-
 	let canvasEl: HTMLCanvasElement | undefined;
 	let renderer: AsciiRenderer | undefined;
-	let targetRows = 0;
+	let fieldRect: DOMRect | undefined;
 	let rafId = 0;
 	let start = 0;
 	let running = false;
-	let lastFrame = 0;
-	let renderTimer: ReturnType<typeof setTimeout> | undefined;
 
 	function frame(now: number) {
 		if (!running) return;
 		rafId = requestAnimationFrame(frame);
-
-		if (maxFps > 0) {
-			const minInterval = 1000 / maxFps;
-			if (now - lastFrame < minInterval) return;
-			lastFrame = now;
-		}
 		renderer?.render(now - start);
 	}
 
 	function startLoop() {
-		if (running || !renderer || staticField) return;
+		if (running || !renderer) return;
 		running = true;
-		lastFrame = 0;
 		rafId = requestAnimationFrame(frame);
 	}
 
@@ -101,27 +78,21 @@
 		cancelAnimationFrame(rafId);
 	}
 
-	function renderOnce() {
-		if (renderer) renderer.render(performance.now() - start);
-	}
-
-	function resize() {
-		if (!canvasEl || !renderer) return;
-
-		renderer.setViewportHeight(window.innerHeight);
-
-		if (viewportCell) renderer.setCellHeight((window.innerHeight / targetRows) * cellScale);
-		renderer.resize(canvasEl.clientWidth, canvasEl.clientHeight, dpr ?? window.devicePixelRatio);
-		if (staticField) {
-			clearTimeout(renderTimer);
-			renderTimer = setTimeout(renderOnce, 100);
-		}
+	function refreshRect() {
+		fieldRect = canvasEl?.getBoundingClientRect();
 	}
 
 	function onPointerMove(e: PointerEvent) {
 		if (!renderer || !canvasEl || !interactive) return;
-		const rect = canvasEl.getBoundingClientRect();
-		renderer.pointer(e.clientX - rect.left, e.clientY - rect.top);
+		if (!fieldRect) refreshRect();
+		if (!fieldRect) return;
+		renderer.pointer(e.clientX - fieldRect.left, e.clientY - fieldRect.top);
+	}
+
+	function onPointerEnter(e: PointerEvent) {
+		refreshRect();
+		if (!renderer || !canvasEl || !interactive || !fieldRect) return;
+		renderer.pointer(e.clientX - fieldRect.left, e.clientY - fieldRect.top);
 	}
 
 	function onPointerLeave() {
@@ -131,8 +102,9 @@
 
 	function onPointerDown(e: PointerEvent) {
 		if (!renderer || !canvasEl || !interactive) return;
-		const rect = canvasEl.getBoundingClientRect();
-		renderer.click(e.clientX - rect.left, e.clientY - rect.top);
+		if (!fieldRect) refreshRect();
+		if (!fieldRect) return;
+		renderer.click(e.clientX - fieldRect.left, e.clientY - fieldRect.top);
 	}
 
 	$effect(() => {
@@ -148,45 +120,22 @@
 		const canvas = canvasEl;
 		if (!canvas) return;
 
-		let introDone = !withHand;
-		let introVisible = false;
-		let introTimer: ReturnType<typeof setTimeout> | undefined;
-		function fireIntro() {
-			if (introDone || !renderer) return;
-			introDone = true;
-			if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-			introTimer = setTimeout(() => {
-				if (!canvasEl) return;
-				renderer?.click(canvasEl.clientWidth / 2, canvasEl.clientHeight / 2);
-			}, 350);
-		}
-
-		const buildOptions = (handBmp?: HandModule['hand']): AsciiRendererOptions => {
-			const flickerOpts = flicker ? {} : { flickerCount: 0 };
-			return withHand
-				? {
-						dark,
-						ink,
-						background,
-						scatter,
-						...flickerOpts,
-						...handBmp,
-						phrase: HAND_PHRASE,
-						regionWidthFraction,
-						regionHeightFraction,
-						regionXFraction,
-						regionYFraction
-					}
-				: {
-						dark,
-						ink,
-						background,
-						scatter,
-						...flickerOpts,
-						phrase: phrase ?? 'AZUR · '
-					};
-		};
+		const buildOptions = (handBmp?: HandModule['hand']): AsciiRendererOptions => ({
+			backgroundColor: background,
+			color,
+			backgroundTwinkle: twinkle,
+			entrance: entrance && !reducedMotion,
+			cellHeight: cellHeightPx(),
+			phrase: phrase ?? 'AZUR · ',
+			...(withHand && handBmp ? handBmp : {}),
+			...(withHand ? { phrase: HAND_PHRASE } : {}),
+			regionWidthFraction,
+			regionHeightFraction,
+			regionXFraction,
+			regionYFraction
+		});
 
 		const ro = new ResizeObserver(resize);
 		ro.observe(canvas);
@@ -202,13 +151,11 @@
 				withHand ? import('azur-ascii-renderer/hand') : Promise.resolve(undefined)
 			]);
 			if (destroyed || !canvasEl) return;
-			targetRows = mod.TARGET_ROWS;
 			const r = mod.createAsciiRenderer(canvas, buildOptions(handMod?.hand));
 			renderer = r;
 			start = performance.now();
 			resize();
-			if (!staticField) startLoop();
-			if (introVisible) fireIntro();
+			startLoop();
 		};
 
 		const io = new IntersectionObserver(
@@ -223,7 +170,7 @@
 					} else {
 						boot();
 					}
-				} else if (!staticField) {
+				} else {
 					startLoop();
 				}
 			},
@@ -231,42 +178,42 @@
 		);
 		io.observe(canvas);
 
-		let vio: IntersectionObserver | undefined;
-		if (withHand) {
-			vio = new IntersectionObserver(
-				(entries) => {
-					if (!entries.some((e) => e.isIntersecting)) return;
-					introVisible = true;
-					if (created) fireIntro();
-					vio?.disconnect();
-				},
-				{ threshold: 0.25 }
-			);
-			vio.observe(canvas);
-		}
-
-		const onWindowResize = () => resize();
-		if (viewportCell) window.addEventListener('resize', onWindowResize);
+		const onWindowResize = () => {
+			renderer?.setCellHeight(cellHeightPx());
+			resize();
+		};
+		window.addEventListener('resize', onWindowResize);
+		const onScroll = () => refreshRect();
+		window.addEventListener('scroll', onScroll, { passive: true });
 
 		return () => {
 			destroyed = true;
 			io.disconnect();
-			vio?.disconnect();
 			ro.disconnect();
 			stopLoop();
-			clearTimeout(renderTimer);
-			clearTimeout(introTimer);
-			if (viewportCell) window.removeEventListener('resize', onWindowResize);
+			window.removeEventListener('resize', onWindowResize);
+			window.removeEventListener('scroll', onScroll);
 			renderer?.destroy();
 			renderer = undefined;
 		};
 	});
+
+	function cellHeightPx() {
+		return (window.innerHeight / TARGET_ROWS) * cellScale;
+	}
+
+	function resize() {
+		if (!canvasEl || !renderer) return;
+		renderer.resize(canvasEl.clientWidth, canvasEl.clientHeight, window.devicePixelRatio);
+		refreshRect();
+	}
 </script>
 
 <div
 	role="presentation"
 	class="relative h-full w-full {className}"
 	onpointermove={onPointerMove}
+	onpointerenter={onPointerEnter}
 	onpointerleave={onPointerLeave}
 	onpointerdown={onPointerDown}
 >

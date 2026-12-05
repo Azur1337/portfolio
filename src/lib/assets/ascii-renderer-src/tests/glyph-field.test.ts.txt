@@ -288,17 +288,15 @@ function makeStaticField(width: number, height: number) {
 	const field = new GlyphField(fake.canvas as HTMLCanvasElement, {
 		atlas: 'AB ',
 		phrase: 'AB ',
-		dark: true,
-		flickerCount: 0,
-		voidRadiusFraction: 0.24,
-		voidJitter: 0.25
+		backgroundTwinkle: false,
+		entrance: false
 	});
 	field.resize(width, height, 1);
 	return { field, fake, restore: () => (document.createElement = originalCreate) };
 }
 
 describe('dirty-cell redraw (fake canvas)', () => {
-	it('full redraw on the first frame: one drawImage per non-space cell', () => {
+	it('full redraw on the first frame: one drawImage per visible cell', () => {
 		const { field, fake, restore } = makeStaticField(100, 50);
 		const before = fake.calls.filter((c) => c.method === 'drawImage').length;
 		field.render(0);
@@ -319,13 +317,14 @@ describe('dirty-cell redraw (fake canvas)', () => {
 		restore();
 	});
 
-	it('partial redraw when the pointer activates the void', () => {
+	it('partial redraw when the pointer activates the hover dissolve', () => {
 		const { field, fake, restore } = makeStaticField(100, 50);
+		const ops = () => fake.calls.filter((c) => c.method === 'drawImage' || c.method === 'fillRect').length;
 		field.render(0);
-		const afterFirst = fake.calls.filter((c) => c.method === 'drawImage').length;
+		const afterFirst = ops();
 		field.pointer(50, 25);
-		field.render(400);
-		const afterPointer = fake.calls.filter((c) => c.method === 'drawImage').length;
+		for (let t = 16; t <= 900; t += 16) field.render(t);
+		const afterPointer = ops();
 		expect(afterPointer).toBeGreaterThan(afterFirst);
 		const fullRedrawCount = afterFirst;
 		const partialCount = afterPointer - afterFirst;
@@ -333,7 +332,7 @@ describe('dirty-cell redraw (fake canvas)', () => {
 		restore();
 	});
 
-	it('partial redraw when a click wave is in flight', () => {
+	it('partial redraw when a click ripple is in flight', () => {
 		const { field, fake, restore } = makeStaticField(100, 50);
 		field.render(0);
 		const afterFirst = fake.calls.filter((c) => c.method === 'drawImage').length;
@@ -356,31 +355,5 @@ describe('dirty-cell redraw (fake canvas)', () => {
 			afterFirst * 1.5
 		);
 		restore();
-	});
-
-	it('the viewport hint keeps the click band screen-sized', () => {
-		const litAfterClick = (hint: number) => {
-			const { field, fake, restore } = makeStaticField(100, 2000);
-			if (hint > 0) field.setViewportHeight(hint);
-			field.render(0);
-			const before = fake.calls.filter((c) => c.method === 'drawImage').length;
-			field.click(50, 1000);
-			field.render(16);
-			const drawn = fake.calls.filter((c) => c.method === 'drawImage').length - before;
-			restore();
-			return drawn;
-		};
-		const noHint = litAfterClick(0);
-		const withHint = litAfterClick(400);
-		expect(withHint).toBeGreaterThan(0);
-		expect(withHint * 3).toBeLessThan(noHint);
-	});
-
-	it('color-key packing is stable and distinguishable', () => {
-		const key = (r: number, g: number, b: number) => ((r << 16) | (g << 8) | b) >>> 0;
-		expect(key(31, 31, 31)).toBe(key(31, 31, 31));
-		expect(key(31, 31, 31)).not.toBe(key(158, 158, 158));
-		expect(key(158, 158, 158)).toBe(key(158, 158, 158));
-		expect(key(0, 0, 0)).not.toBe(key(0, 0, 1));
 	});
 });

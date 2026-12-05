@@ -19,11 +19,7 @@
 	<div class="relative isolate min-h-svh bg-[#181818] text-white">
 		<div class="pointer-events-none absolute inset-0 -z-1">
 			<GlyphField
-				interactive={false}
-				viewportCell
 				cellScale={2}
-				maxFps={30}
-				dpr={1}
 				background="#181818"
 				phrase="ENGINEERING LOG NOTES SYSTEMS SECURITY WEB WRITING "
 			/>
@@ -59,13 +55,11 @@
 	<div class="relative isolate min-h-svh bg-off-white text-black">
 		<div class="pointer-events-none absolute inset-0 -z-1">
 			<GlyphField
-				dark={false}
 				interactive={false}
-				flicker={false}
-				viewportCell
-				maxFps={30}
-				dpr={1}
+				twinkle={false}
+				entrance={false}
 				background="#f1eee7"
+				color="#232323"
 				phrase="SYSTEMS SECURITY WEB ENGINEERING NOTES BUILD LOGS "
 			/>
 		</div>

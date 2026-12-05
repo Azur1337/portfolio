@@ -129,14 +129,7 @@
 
 <section id="faq" class="relative isolate bg-[#181818] text-white" bind:this={sectionEl}>
 	<div class="pointer-events-none absolute inset-0 -z-1">
-		<GlyphField
-			interactive={false}
-			viewportCell
-			maxFps={30}
-			dpr={1}
-			background="#181818"
-			phrase="BEFORE YOU HIRE QUESTIONS ANSWERS "
-		/>
+		<GlyphField entrance={false} background="#181818" phrase="BEFORE YOU HIRE QUESTIONS ANSWERS " />
 	</div>
 	<div class="relative z-10 w-full px-16 pt-72 pb-160 lg:px-80 lg:pt-160 lg:pb-160">
 		<div class="grid grid-cols-1 gap-x-16 gap-y-64 lg:grid-cols-12">

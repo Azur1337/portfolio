@@ -1,10 +1,11 @@
-import { GlyphField } from './glyph-field';
+import { GlyphField, TARGET_ROWS } from './glyph-field';
 
-export { TARGET_ROWS } from './glyph-field';
+export { TARGET_ROWS };
 
 const DEFAULT_ATLAS =
 	' .!"#$%&\'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~';
 
+export interface BitmapSpec {
 	bitmap: number[];
 	bitmapCols: number;
 	bitmapRows: number;
@@ -15,6 +16,11 @@ const DEFAULT_ATLAS =
 export interface AsciiRendererOptions {
 	phrase: string;
 	atlas?: string;
+	backgroundColor?: string;
+	color?: string;
+	backgroundBrightness?: number;
+	backgroundTwinkle?: boolean;
+	entrance?: boolean;
 	bitmap?: number[];
 	bitmapCols?: number;
 	bitmapRows?: number;
@@ -22,41 +28,23 @@ export interface AsciiRendererOptions {
 	regionHeightFraction?: number;
 	regionXFraction?: number;
 	regionYFraction?: number;
-	dark?: boolean;
-	ink?: string;
-	font?: string;
-	background?: string;
 	cellAspect?: number;
 	cellHeight?: number;
-	scatter?: number;
-	flickerIntervalMs?: number;
-	flickerDurationMs?: number;
-	flickerCount?: number;
-	voidRadiusFraction?: number;
-	voidJitter?: number;
-	clickDurationMs?: number;
-	clickBandWidthFraction?: number;
-	clickJitter?: number;
-	clickStrength?: number;
-	clickDensity?: number;
+	font?: string;
 }
 
 export interface AsciiRenderer {
 	resize(width: number, height: number, dpr: number): void;
 	setCellHeight(height?: number): void;
 	setRegion(region: { width?: number; height?: number; x?: number; y?: number }): void;
-	setViewportHeight(height: number): void;
 	render(time?: number): void;
 	setPhrase(phrase: string): void;
-	setDark(dark: boolean, ink?: string): void;
 	pointer(x: number, y: number): void;
 	pointerClear(): void;
 	click(x: number, y: number): void;
 	destroy(): void;
 }
 
-// create a 2D ASCII glyph-field renderer. prints a phrase as a field of glyphs
-// on a canvas, with an optional lit region, flicker, hover void, and click band.
 export function createAsciiRenderer(
 	canvas: HTMLCanvasElement,
 	options: AsciiRendererOptions
@@ -64,10 +52,11 @@ export function createAsciiRenderer(
 	const field = new GlyphField(canvas, {
 		atlas: options.atlas ?? DEFAULT_ATLAS,
 		phrase: options.phrase,
-		dark: options.dark,
-		ink: options.ink,
-		font: options.font,
-		background: options.background,
+		backgroundColor: options.backgroundColor,
+		color: options.color,
+		backgroundBrightness: options.backgroundBrightness,
+		backgroundTwinkle: options.backgroundTwinkle,
+		entrance: options.entrance,
 		bitmap: options.bitmap,
 		bitmapCols: options.bitmapCols ?? 0,
 		bitmapRows: options.bitmapRows ?? 0,
@@ -77,18 +66,7 @@ export function createAsciiRenderer(
 		regionYFraction: options.regionYFraction,
 		cellAspect: options.cellAspect,
 		cellHeight: options.cellHeight,
-		scatter: options.scatter,
-		flickerIntervalMs: options.flickerIntervalMs,
-		flickerDurationMs: options.flickerDurationMs,
-		flickerCount: options.flickerCount,
-		voidRadiusFraction: options.voidRadiusFraction,
-		voidJitter: options.voidJitter,
-		clickDurationMs: options.clickDurationMs,
-		clickBandWidthFraction: options.clickBandWidthFraction,
-		clickJitter: options.clickJitter,
-		clickStrength: options.clickStrength,
-		clickDensity: options.clickDensity,
-		clickColor: options.clickColor
+		font: options.font
 	});
 
 	return {
@@ -101,17 +79,11 @@ export function createAsciiRenderer(
 		setRegion(region) {
 			field.setRegion(region);
 		},
-		setViewportHeight(height) {
-			field.setViewportHeight(height);
-		},
 		render(time) {
 			field.render(time);
 		},
 		setPhrase(phrase) {
 			field.setPhrase(phrase);
-		},
-		setDark(dark, ink) {
-			field.setDark(dark, ink);
 		},
 		pointer(x, y) {
 			field.pointer(x, y);
