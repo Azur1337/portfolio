@@ -38,9 +38,7 @@ vite.config.ts.timestamp-*
 
 /moodboard
 /e2e
-/docs/*
-!/docs/adr/
-!/docs/comment-review-issues.md
+/docs
 /.reverse
 /.vscode
 
