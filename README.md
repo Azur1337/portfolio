@@ -11,70 +11,90 @@ azur@portfolio:~$ cat status.txt
 available for part-time & freelance
 ```
 
-This repository builds my portfolio site, live at
-[0x187.dev](https://0x187.dev). The page reads as a terminal session
-exploring a developer: warm paper ground, Geist Mono, a 2D ASCII glyph
-field on canvas, scroll-driven text reveals, dark editor panels.
+This repo builds [0x187.dev](https://0x187.dev). I took
+[contentarchitecture.dev](https://contentarchitecture.dev), a SaaS sales
+page, and rebuilt it 1:1 as a terminal session exploring a developer. The
+accent is mine: copper `#ae8963`. The live-status dots still use the
+reference's orange, `#ff9100`.
 
-The repository is part of the exhibit. The "The code" section of the
-site opens this project's own source in a fake editor, so the commits,
-the packages, and this README are portfolio pieces too.
+The repo is part of the exhibit. The site's "The code" section opens the
+renderer's real source in a fake editor, so the commits and this README
+are portfolio pieces too.
 
 ## What you are looking at
 
 ### ./work
 
-Selected projects, end to end: award-winning tools, an enterprise HR
-platform, a Rust/Wasm emulator, and production websites. Each card
-hovers over a live ASCII glyph field.
-
-<img src="readme/work.png" alt="Selected work section: dark field with ASCII glyph background and numbered project cards" width="100%">
+Eight projects. The two GFOS builds were competition pieces: 1st place
+in 2024 (Workwatch), 2nd in 2025 (Worksale), and neither ever took real
+users. HRTime is the opposite, an enterprise platform serving thousands
+of users in production. Chip-8 runs a whole CPU in the browser via
+WebAssembly; Primitive, my Rust port of fogleman/primitive, I verified
+against the Go binary on score trajectory and pixel diff. The cards
+show ASCII because the real screenshots only crossfade in on hover.
 
 ### ./how-i-think
 
-Nine habits that have saved me from the most bugs, stacked over a
-clickable ASCII field. The field is rendered live, not an image.
-
-<img src="readme/how-i-think.png" alt="How I think section: numbered principles over a dark ASCII glyph field" width="100%">
+The nine habits that have saved me from the most bugs. The field behind
+them is not an image: a 160x88 brightness bitmap sampled into the glyph
+grid at runtime. Click it and a band travels off the screen; its speed
+derives from the distance to the far corner, so the crossing takes the
+same time on every screen. Habit 001, "Respect the main thread", is why
+the renderer bakes its atlas instead of shaping text per frame.
 
 ### ./the-code
 
-The hand in the hero is not an image. It is `azur-ascii-renderer`
-reading a brightness bitmap, and the editor panel below shows this
-repo's own `glyph-field.ts`. See for yourself.
-
-<img src="readme/code.png" alt="The code section: file tree and syntax-highlighted glyph-field.ts in a terminal-styled editor" width="100%">
+`packages/` is gitignored here, so the source the editor shows ships as
+byte-identical `.txt` mirrors under
+`src/lib/assets/ascii-renderer-src/`; the panel's line numbers are the
+real file's. The flicker's PRNG is seeded `0x187`, the same number as
+the domain.
 
 ### ./footer
 
-ASCII art, a mailto CTA, and the links. Sticky, as it should be.
-
-<img src="readme/footer.png" alt="Footer: ASCII art spelling HEY MY NAME IS AZUR above a say hello CTA" width="100%">
+The art is generated, not typed: `scripts/image-to-ascii.py` maps
+luminance onto a glyph density ramp and corrects the cell aspect
+(monospace cells are ~0.6 as wide as they are tall) so it fills the
+frame. Email is the fastest way to me; I reply within a day or two.
 
 ## Two engines
 
-The hardest parts of this site are not app code. They live in
-standalone packages, built, tested, and versioned on their own, then
-consumed as dependencies. Each package has its own repo under the same
-account.
+The two hard problems are not app code. Each lives in its own package,
+with its own tests.
 
-| Package               | What it does                                                                                                                                                                                                                                      |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `azur-ascii-renderer` | Bakes a glyph atlas once, tiles a phrase across a canvas grid, and tints each cell from a brightness bitmap so a region of the field lights up. Seeded PRNG flicker, hover void, click band. DPI-aware, frame-capped, deterministic, unit-tested. |
-| `azur-text-splitter`  | Splits DOM text into lines, words, and characters exactly where the browser painted them (`Range.getClientRects()` + `Range.extractContents()`), tagging each unit with `data-*` attributes and CSS custom properties for staggered reveals.      |
+`azur-ascii-renderer` ([source](https://github.com/Azur1337/ascii-renderer))
+draws every glyph field on the site. Shaping text with `fillText` every
+frame janked: live text layout is a main-thread cost. So each glyph is
+baked once into an offscreen atlas at device-pixel resolution, a frame
+is a `drawImage` blit tinted by `globalAlpha`, and only cells whose
+glyph or color changed get redrawn. The grid targets ~77 rows, which
+reads as dense at 16:9 on any screen.
+
+`azur-text-splitter` drives the reveals. It reads line breaks off the
+layout with `Range.getClientRects()` instead of guessing them, then cuts
+the DOM at those points, so whatever wrapped the text (a `<br>`,
+`text-wrap: balance`, hyphenation, a float) comes out the way the
+browser painted it. Emoji and scripts without spaces go through
+`Intl.Segmenter` where available.
+
+The reference renders its hero rings in WebGL; mine are plain Canvas 2D.
+Matching its charge timing took a CDP screencast, because the reference
+would not give up its canvas pixels (`preserveDrawingBuffer: false`):
+~0.45 s dead time after press, a near-linear drift to 0.94 scale over
+~2 s, release springs back with a small overshoot.
 
 ## Stack
 
-| Layer     | Choice                                            |
-| --------- | ------------------------------------------------- |
-| Framework | SvelteKit + Svelte 5 (runes mode)                 |
-| Styling   | Tailwind CSS v4                                   |
-| Graphics  | Canvas 2D (no WebGL, no Three.js)                 |
-| Language  | TypeScript (strict)                               |
-| Runtime   | Bun                                               |
-| Motion    | GSAP, Lenis                                       |
-| Fonts     | Geist Sans + Geist Mono (variable, self-hosted)   |
-| Testing   | Vitest (unit/component) + Playwright (e2e/visual) |
+| Layer     | Choice                                          |
+| --------- | ----------------------------------------------- |
+| Framework | SvelteKit + Svelte 5 (runes mode)               |
+| Styling   | Tailwind CSS v4                                 |
+| Graphics  | Canvas 2D (no WebGL)                            |
+| Language  | TypeScript (strict)                             |
+| Runtime   | Bun                                             |
+| Motion    | GSAP, Lenis                                     |
+| Fonts     | Geist Sans + Geist Mono (variable, self-hosted) |
+| Hero name | Upheaval, a 20px bitmap font (by énigma)        |
 
 ## Run it locally
 
@@ -84,30 +104,24 @@ bun run dev      # http://localhost:5173
 bun run build    # production build (adapter-node)
 bun run check    # type check
 bun run lint     # prettier + eslint
-bun run test     # unit + component tests
-bun run test:e2e # playwright e2e + visual
+bun run test     # app-side vitest; the engine suites live with the engines
 ```
+
+The Playwright suite runs against the dev server; its specs are not
+committed here, so `bun run test:e2e` works on my machine only.
 
 ## Deploy
 
-The site builds to a plain Node server (`@sveltejs/adapter-node`) and
-runs containerized:
-
-```sh
-docker compose up --build   # serves on :3000, healthcheck at /healthz
-```
-
-Analytics is a self-hosted Umami instance: cookieless, no consent
-banner needed, disclosed in the [imprint](https://0x187.dev/imprint).
-
-## Notes
-
-The screenshots in `readme/` are captured from the production build
-with Playwright at 2880x1800, so what you see here is what ships.
+`docker compose up --build` serves the Node build on :3000, healthcheck
+at `/healthz`. Component CSS is inlined into the initial HTML:
+Lighthouse flagged the three emitted CSS files as render-blocking
+(~300 ms each under mobile throttling), so the trade is ~11 KB of extra
+HTML for zero round trips. Analytics is a self-hosted Umami, cookieless,
+disclosed in the [imprint](https://0x187.dev/imprint).
 
 ---
 
 ```text
 azur@portfolio:~$ echo $LINKS
-https://0x187.dev https://github.com/Azur1337 https://linkedin.com/in/azurdev
+https://0x187.dev https://github.com/Azur1337 https://www.linkedin.com/in/azurdev/
 ```
