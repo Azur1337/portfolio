@@ -40,9 +40,10 @@
 	const FLICKER_START_P = 0.0008;
 	const FLICKER_MS = 0.15;
 	const PHRASE_DOT_P = 0.18;
-	const GAP_COMPRESS = 0.95;
-	const CHARGE_FULL_T = 1.2;
-	const CHARGE_ZOOM_T = 4;
+	const CHARGE_DELAY = 0.45;
+	const CHARGE_FULL_T = 2.55;
+	const CHARGE_ZOOM_T = 2.1;
+	const CHARGE_ZOOM = 0.94;
 	const SPRING_K = 120;
 	const SPRING_C = 6;
 	const WAVE_STEP = 0.03;
@@ -99,12 +100,13 @@
 	let cx = 0;
 	let cy = 0;
 	let rings: Ring[] = [];
-	let phase: Phase = 'idle';
+	let phase = $state<Phase>('idle');
 	let introT = 0;
 	let chargeT = 0;
 	let chargeFull = false;
 	let jitter = 0;
 	let hovering = false;
+	let coarsePointer = false;
 	let mx = 0;
 	let my = 0;
 	let maskR2 = 0;
@@ -243,7 +245,7 @@
 				rf: introT >= INTRO_TAIL ? 1 : 0.55,
 				chargeFrom: 1,
 
-				chargeRf: (r0 + (baseR - r0) * GAP_COMPRESS) / baseR,
+				chargeRf: CHARGE_ZOOM,
 				alpha: introT >= INTRO_TAIL ? 1 : 0,
 				rv: 0,
 				releaseAt: 0,
@@ -252,12 +254,6 @@
 				speed: 0.024 + i * 0.0009
 			});
 		}
-	}
-
-	function expoInOut(t: number): number {
-		if (t <= 0) return 0;
-		if (t >= 1) return 1;
-		return t < 0.5 ? 0.5 * Math.pow(2, 20 * t - 10) : 1 - Math.pow(2, -20 * t + 10) / 2;
 	}
 
 	function step(dt: number, now: number) {
@@ -277,11 +273,10 @@
 		if (phase === 'charge') {
 			chargeT += dt;
 
-			const p = Math.min(1, chargeT / CHARGE_ZOOM_T);
-			const e = expoInOut(p);
+			const p = Math.min(1, Math.max(0, (chargeT - CHARGE_DELAY) / CHARGE_ZOOM_T));
 			for (let i = 0; i < rings.length; i++) {
 				const ring = rings[i];
-				ring.rf = ring.chargeFrom + (ring.chargeRf - ring.chargeFrom) * e;
+				ring.rf = ring.chargeFrom + (ring.chargeRf - ring.chargeFrom) * p;
 				ring.rv = 0;
 			}
 			jitter = Math.min(1, chargeT / JITTER_RAMP);
@@ -489,7 +484,7 @@
 
 	function onPointerEnter() {
 		hovering = true;
-		tooltipVisible = true;
+		tooltipVisible = coarsePointer;
 		setLabelForPhase();
 	}
 
@@ -541,6 +536,7 @@
 		ctx = canvas.getContext('2d', { alpha: false });
 		if (!ctx) return;
 		mobileField = window.matchMedia('(max-width: 1023px)').matches;
+		coarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
 		const ro = new ResizeObserver(resize);
 		if (containerEl) ro.observe(containerEl);
@@ -584,6 +580,8 @@
 
 <div
 	bind:this={containerEl}
+	data-testid="text-rings"
+	data-phase={phase}
 	class="relative h-full w-full cursor-pointer touch-pan-y overflow-hidden bg-black select-none {className}"
 	onpointerenter={onPointerEnter}
 	onpointermove={onPointerMove}
