@@ -87,5 +87,13 @@ export const projects: Project[] = [
 			'A browser-based multimedia toolkit that runs FFmpeg via WebAssembly, so video, audio, images, subtitles, and streams can be converted, compressed, and have their metadata edited without installing anything or sending files to a server. The hard part was taming FFmpeg in the browser: wiring up the WASM build, streaming large files through it without blowing memory, and surfacing progress and errors in a way that does not feel like a black box.',
 		tags: ['FFmpeg', 'WebAssembly', 'TypeScript'],
 		link: 'https://fileconv.0x187.dev/'
+	},
+	{
+		id: 'primitive',
+		title: 'Primitive',
+		summary:
+			'A faithful Rust port of fogleman/primitive, the tool that rebuilds a photo one shape at a time: each step adds the single primitive that most reduces the error. I ported the whole search loop, hill climbing and all, plus the pieces with no Rust equivalent: the anti-aliased rasterizer and the vector context used for the final render. The hard part was proving the port had not drifted, so I verified parity against the Go binary on score trajectory and pixel diff. There is a web demo that runs it live, streaming each shape as it is drawn.',
+		tags: ['Rust', 'Rayon', 'Optimization', 'Rasterization', 'Docker'],
+		link: 'https://primitive.0x187.dev/'
 	}
 ];
