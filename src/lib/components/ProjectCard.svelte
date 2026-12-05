@@ -49,13 +49,12 @@
 	});
 </script>
 
-<svelte:element
-	this={link ? 'a' : 'div'}
-	{...link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {}}
-	bind:this={cardEl}
-	class="group flex flex-col gap-16"
->
-	<div class="@container relative aspect-video overflow-hidden">
+<div bind:this={cardEl} class="group flex flex-col gap-16">
+	<svelte:element
+		this={link ? 'a' : 'div'}
+		{...link ? { href: link, target: '_blank', rel: 'noopener noreferrer' } : {}}
+		class="@container relative block aspect-video overflow-hidden"
+	>
 		<pre
 			role="img"
 			aria-label="{project.title}, rendered as ASCII art"
@@ -81,11 +80,17 @@
 					: ''}"
 			/>
 		</picture>
-	</div>
+	</svelte:element>
 
 	<div class="flex flex-col gap-6">
 		<div class="flex items-baseline justify-between gap-12">
-			<h3 class="font-mono text-caption-20 text-accent uppercase">{project.title}</h3>
+			<h3 class="font-mono text-caption-20 text-accent uppercase">
+				{#if link}
+					<a href={link} target="_blank" rel="noopener noreferrer">{project.title}</a>
+				{:else}
+					{project.title}
+				{/if}
+			</h3>
 			<span class="font-mono text-caption-10 text-dark-grey">{num}</span>
 		</div>
 
@@ -122,7 +127,7 @@
 			{/each}
 		</ul>
 	</div>
-</svelte:element>
+</div>
 
 <style>
 	.project-art {
