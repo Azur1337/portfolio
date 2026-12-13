@@ -68,7 +68,7 @@
 		atlas: HTMLCanvasElement;
 		cellW: number;
 		cellH: number;
-		index: Map<string, number>;
+		cells: Uint16Array;
 		n: number;
 		cosJ: Float64Array;
 		sinJ: Float64Array;
@@ -227,6 +227,11 @@
 			for (let k = 0; k < n; k++) jitters[k] = Math.random() < JITTER_P ? 1 : 0;
 
 			const { atlas, cellW, cellH, index } = bakeAtlas(letters, fontSize);
+			const cells = new Uint16Array(n);
+			for (let j = 0; j < n; j++) {
+				const g = letters[j];
+				cells[j] = g ? (index.get(g) ?? 0xffff) : 0xffff;
+			}
 			rings.push({
 				baseR,
 				font: `${fontSize.toFixed(2)}px ${FONT_FAMILY}`,
@@ -234,7 +239,7 @@
 				atlas,
 				cellW,
 				cellH,
-				index,
+				cells,
 				n,
 				cosJ,
 				sinJ,
@@ -335,7 +340,7 @@
 			const r = ring.baseR * ring.rf;
 			const cr = Math.cos(ring.rot);
 			const sr = Math.sin(ring.rot);
-			const { n, cosJ, sinJ, letters, jitters, flickerUntil, atlas, cellW, cellH, index } = ring;
+			const { n, cosJ, sinJ, letters, jitters, flickerUntil, atlas, cellW, cellH, cells } = ring;
 
 			const pad = ring.fontSize + 2;
 			const minX = -pad;
@@ -363,8 +368,8 @@
 					flickerUntil[j] = now + FLICKER_MS;
 					showLetter = false;
 				}
-				const cell = showLetter ? index.get(glyph) : undefined;
-				if (cell !== undefined) {
+				const cell = showLetter ? cells[j] : 0xffff;
+				if (cell !== 0xffff) {
 					c.setTransform(-sa, ca, -ca, -sa, dpr * x, dpr * y);
 					c.drawImage(atlas, cell * cellW, 0, cellW, cellH, -cellW / 2, -cellH / 2, cellW, cellH);
 					cssSpace = false;
