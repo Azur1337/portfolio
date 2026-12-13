@@ -390,6 +390,9 @@ export class GlyphField {
 			this.ripples.push({ start: time, x: this.entranceX, y: this.entranceY });
 		}
 
+		// The atlas is baked in resize(); it stays null when the canvas is
+		// zero-sized (before layout) or render runs before the first resize, so
+		// skip the frame rather than drawImage from a missing atlas.
 		const atlas = this.atlasCanvas;
 		if (!atlas) return;
 
