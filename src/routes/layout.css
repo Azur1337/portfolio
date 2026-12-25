@@ -195,3 +195,18 @@ html.lenis body {
 .lenis.lenis-stopped {
 	overflow: hidden;
 }
+
+@keyframes cta-seg-ping {
+	0% {
+		box-shadow: 0 0 0 0 var(--bn-accent, #ae8963);
+		filter: brightness(1);
+	}
+	40% {
+		box-shadow: 0 0 0 4px var(--bn-accent, #ae8963);
+		filter: brightness(1.25);
+	}
+	100% {
+		box-shadow: 0 0 0 8px transparent;
+		filter: brightness(1);
+	}
+}

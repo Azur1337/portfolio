@@ -10,8 +10,7 @@
 	import { howIThink } from '$lib/data/principles';
 	import { hero } from '$lib/data/hero';
 	import { whoami } from '$lib/data/whoami';
-	import { code } from '$lib/data/code';
-	import LazyMount from '$lib/components/LazyMount.svelte';
+	import WorkspaceSection from '$lib/components/WorkspaceSection.svelte';
 	import footerArt1 from '$lib/assets/footer-part1.txt?raw';
 	import footerArt2 from '$lib/assets/footer-part2.txt?raw';
 	import ProjectCard from '$lib/components/ProjectCard.svelte';
@@ -89,7 +88,6 @@
 	}
 	const firstRolls = makeRolls(hero.cta.first, 1);
 	const secondRolls = makeRolls(hero.cta.second, 2);
-	const ctaRolls = makeRolls(code.cta.label, 3);
 
 	let showCvModal = $state(false);
 	function openCvModal() {
@@ -113,6 +111,21 @@
 	let dragMinY = 0;
 	let dragMaxY = 0;
 
+	const GLIDE_FRICTION = 2.4;
+	const WALL_RESTITUTION = 0.42;
+	const GLIDE_MIN_SPEED = 24;
+	const MAX_FLING_SPEED = 6000;
+	const SAMPLE_WINDOW_MS = 110;
+	const TILT_PER_SPEED = 0.0015;
+	const TILT_MAX_DEG = 2.2;
+
+	let tilt = $state(0);
+	let velX = 0;
+	let velY = 0;
+	let glideRaf = 0;
+	let lastGlideT = 0;
+	const dragSamples: { t: number; x: number; y: number }[] = [];
+
 	function onWinTitleDown(e: PointerEvent) {
 		if (e.button !== 0 || e.pointerType !== 'mouse') return;
 		if (!introEl || !winEl) return;
@@ -126,6 +139,13 @@
 		dragMaxX = winX + (sr.right - wr.right);
 		dragMinY = winY - (wr.top - sr.top);
 		dragMaxY = winY + (sr.bottom - wr.bottom);
+		cancelAnimationFrame(glideRaf);
+		glideRaf = 0;
+		velX = 0;
+		velY = 0;
+		tilt = 0;
+		dragSamples.length = 0;
+		dragSamples.push({ t: performance.now(), x: e.clientX, y: e.clientY });
 		winDragging = true;
 		(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
 	}
@@ -135,16 +155,89 @@
 		const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 		winX = clamp(dragOriginX + e.clientX - dragStartX, dragMinX, dragMaxX);
 		winY = clamp(dragOriginY + e.clientY - dragStartY, dragMinY, dragMaxY);
+		const now = performance.now();
+		dragSamples.push({ t: now, x: e.clientX, y: e.clientY });
+		while (dragSamples.length > 2 && now - dragSamples[0].t > SAMPLE_WINDOW_MS) dragSamples.shift();
 	}
 
 	function onWinTitleUp() {
 		winDragging = false;
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+		const now = performance.now();
+		while (dragSamples.length && now - dragSamples[0].t > SAMPLE_WINDOW_MS) dragSamples.shift();
+		if (dragSamples.length < 2) return;
+		const first = dragSamples[0];
+		const last = dragSamples[dragSamples.length - 1];
+		const dt = (last.t - first.t) / 1000;
+		if (dt <= 0.001) return;
+		velX = (last.x - first.x) / dt;
+		velY = (last.y - first.y) / dt;
+		const speed = Math.hypot(velX, velY);
+		if (speed > MAX_FLING_SPEED) {
+			const k = MAX_FLING_SPEED / speed;
+			velX *= k;
+			velY *= k;
+		}
+		if (speed < GLIDE_MIN_SPEED) {
+			velX = 0;
+			velY = 0;
+			return;
+		}
+		startGlide();
+	}
+
+	function onWinTitleCancel() {
+		winDragging = false;
+		velX = 0;
+		velY = 0;
+		tilt = 0;
+		dragSamples.length = 0;
+	}
+
+	function startGlide() {
+		cancelAnimationFrame(glideRaf);
+		lastGlideT = performance.now();
+		const step = (now: number) => {
+			const dt = Math.min((now - lastGlideT) / 1000, 0.05);
+			lastGlideT = now;
+			const decay = Math.exp(-GLIDE_FRICTION * dt);
+			velX *= decay;
+			velY *= decay;
+			let nx = winX + velX * dt;
+			let ny = winY + velY * dt;
+			if (nx < dragMinX) {
+				nx = dragMinX;
+				if (velX < 0) velX = -velX * WALL_RESTITUTION;
+			} else if (nx > dragMaxX) {
+				nx = dragMaxX;
+				if (velX > 0) velX = -velX * WALL_RESTITUTION;
+			}
+			if (ny < dragMinY) {
+				ny = dragMinY;
+				if (velY < 0) velY = -velY * WALL_RESTITUTION;
+			} else if (ny > dragMaxY) {
+				ny = dragMaxY;
+				if (velY > 0) velY = -velY * WALL_RESTITUTION;
+			}
+			winX = nx;
+			winY = ny;
+			tilt = Math.max(-TILT_MAX_DEG, Math.min(TILT_MAX_DEG, velX * TILT_PER_SPEED));
+			if (Math.hypot(velX, velY) < GLIDE_MIN_SPEED) {
+				velX = 0;
+				velY = 0;
+				tilt = 0;
+				glideRaf = 0;
+				return;
+			}
+			glideRaf = requestAnimationFrame(step);
+		};
+		glideRaf = requestAnimationFrame(step);
 	}
 
 	onMount(() => {
 		const hash = window.location.hash;
-		if (!hash) return;
-		document.querySelector(hash)?.scrollIntoView({ behavior: 'instant' });
+		if (hash) document.querySelector(hash)?.scrollIntoView({ behavior: 'instant' });
+		return () => cancelAnimationFrame(glideRaf);
 	});
 </script>
 
@@ -269,7 +362,7 @@
 			<div
 				class="carbon"
 				bind:this={winEl}
-				style={`transform: translate(${winX}px, ${winY}px); ${winDragging ? 'will-change: transform;' : ''}`}
+				style={`transform: translate(${winX}px, ${winY}px) rotate(${tilt}deg); ${winDragging ? 'will-change: transform;' : ''}`}
 			>
 				<div class="rounded-6 overflow-hidden bg-black text-white ring-1 ring-white/10">
 					<!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -280,7 +373,7 @@
 						onpointerdown={onWinTitleDown}
 						onpointermove={onWinTitleMove}
 						onpointerup={onWinTitleUp}
-						onpointercancel={onWinTitleUp}
+						onpointercancel={onWinTitleCancel}
 					>
 						<span class="font-mono text-caption-10 text-dark-grey">{whoami.title}</span>
 						<span
@@ -295,11 +388,13 @@
 					<div class="flex flex-col gap-20 px-20 py-24 lg:px-32 lg:py-28">
 						<p class="font-mono text-caption-20 whitespace-nowrap">
 							<span class="text-accent">{whoami.host}</span><span class="text-ghost-grey">
-								{whoami.command}</span
-							><span
+								{whoami.command}
+							</span><span
 								aria-hidden="true"
-								class="ml-4 inline-block w-8 animate-cursor-blink text-accent">▍</span
+								class="ml-4 inline-block w-8 animate-cursor-blink text-accent"
 							>
+								▍
+							</span>
 						</p>
 						<div class="flex flex-col gap-16">
 							{#each whoami.lines as line, i (i)}
@@ -432,52 +527,7 @@
 	</div>
 </section>
 
-<section id="the-code" class="bg-off-white py-72 text-black lg:py-160">
-	<div class="mx-auto flex w-full max-w-[1600px] flex-col gap-48 px-16 lg:gap-64 lg:px-80">
-		<div class="flex flex-col gap-24">
-			<Reveal>
-				<p class="font-mono text-caption-20 font-medium text-dark-grey uppercase">
-					{code.eyebrow}
-				</p>
-			</Reveal>
-			<Reveal>
-				<h2 class="text-headline-10 font-medium">{code.title}</h2>
-			</Reveal>
-			<Reveal>
-				<p class="max-w-[56ch] text-body-20 text-dark-grey">{code.subtext}</p>
-			</Reveal>
-		</div>
-
-		<LazyMount
-			load={() => import('$lib/components/CodeEditor.svelte')}
-			minHeight="calc(72vh + 110px)"
-		/>
-
-		<a
-			href={code.cta.href}
-			target="_blank"
-			rel="noopener"
-			class="group inline-flex w-fit items-center gap-6 font-mono text-caption-20 text-dark-grey uppercase transition-colors hover:text-accent"
-		>
-			{#each Array.from(code.cta.label) as ch, i (i)}
-				{#if ch === ' '}
-					<span class="ltr-space">&nbsp;</span>
-				{:else}
-					<span class="ltr" style="--i:{i}">
-						<span class="ltr-stack">
-							<span class="ltr-row">{ch}</span>
-							{#each ctaRolls[i] as r, ri (ri)}
-								<span class="ltr-row" aria-hidden="true">{r}</span>
-							{/each}
-							<span class="ltr-row">{ch}</span>
-						</span>
-					</span>
-				{/if}
-			{/each}
-			<span aria-hidden="true">↗</span>
-		</a>
-	</div>
-</section>
+<WorkspaceSection />
 
 <Faq />
 

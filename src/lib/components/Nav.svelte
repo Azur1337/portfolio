@@ -15,7 +15,7 @@
 		{ label: 'WORK', href: '#work' },
 		{ label: 'STATUS', href: '#offer', dot: true },
 		{ label: 'APPROACH', href: '#how-i-think' },
-		{ label: 'CODE', href: '#the-code' },
+		{ label: 'WORKSPACE', href: '#workspace' },
 		{ label: 'FAQ', href: '#faq' },
 		{ label: 'BLOG', href: '/blog' }
 	];
