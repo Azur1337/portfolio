@@ -2,7 +2,6 @@
 	import { onDestroy, onMount } from 'svelte';
 	import { gsap } from 'gsap';
 	import BoardCta from '$lib/components/ui/BoardCta.svelte';
-	import '$lib/replica/replica-scoped.css';
 
 	let { onAccent }: { onAccent?: (hex: string) => void } = $props();
 
@@ -176,7 +175,7 @@
 	});
 </script>
 
-<div class="replica-root" data-theme="light" bind:this={rootEl}>
+<div class="board-root" data-theme="light" bind:this={rootEl}>
 	<div class="ws-hero">
 		<section class="ws-hero ws-board is-embedded" data-ws aria-label="Workspace">
 			<div class="bn wrap" data-no-warp>
@@ -309,72 +308,3 @@
 		</section>
 	</div>
 </div>
-
-<style>
-	.bn-tok-hint {
-		margin-top: 2px;
-		font-family: var(--bn-mono, ui-monospace, monospace);
-		font-size: calc(10px * var(--tz, 1));
-		letter-spacing: 0.04em;
-		color: var(--bn-mute);
-	}
-	.bn-tok:hover i {
-		outline: 1px dashed color-mix(in srgb, var(--ink) 40%, transparent);
-		outline-offset: 2px;
-	}
-	:global(.replica-root .bn-parts) {
-		grid-template-columns: auto 1fr;
-	}
-	.bn-parts__cta {
-		justify-self: start;
-	}
-	.bn-part--tag {
-		cursor: pointer;
-	}
-	.bn-part--tag[data-tag-state='Preview'] {
-		box-shadow: none;
-		outline: 1px dashed var(--bn-accent);
-		outline-offset: 2px;
-	}
-	.bn-part--tag[data-tag-state='Labs'] {
-		box-shadow: inset 0 0 0 1px var(--bn-line);
-		color: var(--bn-mute);
-	}
-	.bn-part--toggle {
-		cursor: pointer;
-	}
-	.bn-part--toggle i::after {
-		transition: transform 250ms ease;
-	}
-	.bn-part--toggle[aria-checked='false'] i {
-		background: var(--bn-mute);
-	}
-	.bn-part--toggle[aria-checked='false'] i::after {
-		transform: translateX(-14px);
-	}
-	:global(.board-cta.is-pulse .board-cta__seg) {
-		animation: cta-seg-ping 600ms ease;
-	}
-	.bn-part--ai {
-		cursor: pointer;
-		justify-self: center;
-	}
-	.bn-part--ai.is-flash b {
-		animation: bn-ai-flash 320ms ease;
-	}
-	@keyframes bn-ai-flash {
-		40% {
-			filter: brightness(1.6);
-			scale: 1.18;
-		}
-	}
-	.bn-part--tag:hover {
-		background: color-mix(in srgb, var(--bn-accent) 12%, transparent);
-	}
-	.bn-part--toggle:hover i {
-		scale: 1.08;
-	}
-	.bn-part--ai:hover b {
-		filter: brightness(1.15);
-	}
-</style>

@@ -2,7 +2,6 @@
 	import { onMount } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { gsap } from 'gsap';
-	import '$lib/replica/replica-scoped.css';
 
 	let rootEl: HTMLDivElement;
 	let govEl: HTMLDivElement;
@@ -412,7 +411,7 @@
 	});
 </script>
 
-<div class="replica-root" data-theme="light" bind:this={rootEl}>
+<div class="board-root" data-theme="light" bind:this={rootEl}>
 	<div class="ws-hero">
 		<section class="ws-hero ws-board is-embedded" data-ws aria-label="Workspace">
 			<div class="bn wrap" data-no-warp>
@@ -540,64 +539,3 @@
 		</section>
 	</div>
 </div>
-
-<style>
-	:global(.replica-root .bn-board--workspace .bn-gov__wires) {
-		z-index: 2;
-	}
-	:global(.replica-root .bn-gov) {
-		padding-left: 26px;
-	}
-	:global(.replica-root .ws-hero .bn-gov) {
-		--bn-accent: var(--ws-primary);
-		--bn-lime: var(--ws-primary);
-		--bn-on-acc: var(--ws-on-accent);
-	}
-	:global(.bn-board--workspace .bn-gate__d) {
-		position: relative;
-	}
-	:global(.bn-board--workspace .bn-gate__d::before),
-	:global(.bn-board--workspace .bn-gate__d::after) {
-		content: '';
-		position: absolute;
-		left: 50%;
-		top: 50%;
-		width: 42px;
-		height: 3px;
-		margin: -1.5px 0 0 -21px;
-		background: var(--gate);
-		pointer-events: none;
-		transition: transform 320ms var(--ease-out);
-	}
-	:global(.bn-board--workspace .bn-gate__d::before) {
-		transform: rotate(0deg) scale(0);
-	}
-	:global(.bn-board--workspace .bn-gate__d::after) {
-		transform: rotate(90deg) scale(0);
-	}
-	:global(.bn-board--workspace .bn-gate[aria-pressed='false'] .bn-gate__d) {
-		background: transparent;
-	}
-	:global(.bn-board--workspace .bn-gate[aria-pressed='false'] .bn-gate__d::before) {
-		transform: rotate(0deg) scale(1);
-	}
-	:global(.bn-board--workspace .bn-gate[aria-pressed='false'] .bn-gate__d::after) {
-		transform: rotate(90deg) scale(1);
-	}
-	.bn-phase.is-lit {
-		animation: bn-card-ping 0.9s var(--ease-out);
-	}
-	@keyframes bn-card-ping {
-		0% {
-			box-shadow: 0 0 0 0 color-mix(in srgb, var(--bn-accent) 60%, transparent);
-		}
-		100% {
-			box-shadow: 0 0 0 14px color-mix(in srgb, var(--bn-accent) 0%, transparent);
-		}
-	}
-	@media (prefers-reduced-motion: reduce) {
-		.bn-phase.is-lit {
-			animation: none;
-		}
-	}
-</style>
